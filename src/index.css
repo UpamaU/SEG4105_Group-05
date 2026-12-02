@@ -1,10 +1,61 @@
 /**
- * Global styles. Tailwind v4 entry plus page background behind the phone frame.
+ * Global styles: Tailwind entry, Gather theme tokens, and base typography.
  */
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 
-body {
-  margin: 0;
-  min-height: 100svh;
-  background: #e5e7eb;
+@theme {
+  --font-sans: 'Sora', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #292927;
+  --color-muted: #777773;
+  --color-line: #e7e3da;
+  --color-paper: #fefefe;
+  --color-canvas: #f4f4f3;
+  --color-orange: #c45d3c;
+  --color-orange-dark: #8f3f2a;
+  --color-warm-wash: #faf0ec;
+  --color-warm-mist: #f5eee9;
+  --color-nav-idle: #9ba0ad;
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: var(--color-canvas);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100svh;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    background:
+      radial-gradient(circle at 18% 12%, rgba(196, 93, 60, 0.055), transparent 24%),
+      linear-gradient(145deg, #fafafa, #eeeeec);
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  h1,
+  h2,
+  h3,
+  strong {
+    font-family: var(--font-sans);
+  }
 }

@@ -55,7 +55,6 @@ export function Calendar() {
   }, [])
 
   useEffect(() => {
-    setLoading(true)
     getEventsByDate(selected).then((list) => {
       setDayEvents(list)
       setLoading(false)
@@ -127,7 +126,10 @@ export function Calendar() {
               className={`flex h-10 flex-col items-center justify-center rounded-lg text-xs ${
                 isSelected ? 'bg-gray-900 text-white' : isToday ? 'bg-gray-100 text-gray-900' : 'text-gray-800'
               }`}
-              onClick={() => setSelected(stamp)}
+              onClick={() => {
+                setLoading(true)
+                setSelected(stamp)
+              }}
             >
               {day}
               {hasEvent && (

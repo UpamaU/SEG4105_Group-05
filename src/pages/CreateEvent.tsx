@@ -3,7 +3,7 @@
  */
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { useRole } from '../context/RoleContext'
+import { useRole } from '../context/useRole'
 import { createEvent } from '../lib/api'
 
 type FieldErrors = {

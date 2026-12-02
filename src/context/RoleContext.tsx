@@ -1,16 +1,8 @@
 /**
  * Holds the current app role (student or club) with no auth.
  */
-import { createContext, useContext, useState, type ReactNode } from 'react'
-
-export type Role = 'student' | 'club'
-
-type RoleContextValue = {
-  role: Role | null
-  setRole: (role: Role | null) => void
-}
-
-const RoleContext = createContext<RoleContextValue | null>(null)
+import { useState, type ReactNode } from 'react'
+import { RoleContext, type Role } from './useRole'
 
 /** Provides role state to the tree. */
 export function RoleProvider({ children }: { children: ReactNode }) {
@@ -21,13 +13,4 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       {children}
     </RoleContext.Provider>
   )
-}
-
-/** Reads the current role. Must be used inside RoleProvider. */
-export function useRole() {
-  const ctx = useContext(RoleContext)
-  if (!ctx) {
-    throw new Error('useRole must be used inside RoleProvider')
-  }
-  return ctx
 }

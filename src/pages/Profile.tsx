@@ -3,21 +3,74 @@
  */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useRole } from '../context/RoleContext'
-import { getUserForRole, type User } from '../lib/api'
+import { useRole } from '../context/useRole'
+import { getMyTickets, getUserForRole, type User } from '../lib/api'
+
+/** Builds initials from a display name. */
+function initials(name: string) {
+  return name
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+
+/** Ticket glyph for the My tickets row. */
+function TicketIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 8.5A2.5 2.5 0 0 1 6.5 6h11A2.5 2.5 0 0 1 20 8.5v1a1.5 1.5 0 0 0 0 3v1A2.5 2.5 0 0 1 17.5 16h-11A2.5 2.5 0 0 1 4 13.5v-1a1.5 1.5 0 0 0 0-3v-1Z"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path d="M12 6v10" stroke="currentColor" strokeWidth="2" strokeDasharray="2 3" />
+    </svg>
+  )
+}
+
+/** Plus glyph for Create Event. */
+function PlusIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** Chevron glyph for list rows. */
+function ChevronIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="m9 6 6 6-6 6"
+        stroke="currentColor"
+        strokeWidth="2.15"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
 
 /** Shows the mock profile and role-specific buttons. */
 export function Profile() {
   const { role, setRole } = useRole()
   const navigate = useNavigate()
-  const [user, setUser] = useState<User | null>(null)
+  const [loadedUser, setLoadedUser] = useState<User | null>(null)
+  const [loadedTicketCount, setLoadedTicketCount] = useState(0)
+  const user = role ? loadedUser : null
+  const ticketCount = role === 'student' ? loadedTicketCount : 0
 
   useEffect(() => {
-    if (!role) {
-      setUser(null)
-      return
-    }
-    getUserForRole(role).then(setUser)
+    if (!role) return
+    getUserForRole(role).then(setLoadedUser)
+  }, [role])
+
+  useEffect(() => {
+    if (role !== 'student') return
+    getMyTickets().then((list) => setLoadedTicketCount(list.length))
   }, [role])
 
   /** Clears the role and returns to role select. */
@@ -27,50 +80,109 @@ export function Profile() {
   }
 
   return (
-    <main className="flex min-h-full flex-col p-6">
-      <h1 className="text-xl font-semibold text-gray-900">Profile</h1>
+    <main className="flex min-h-full flex-col bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+      <header className="mb-5">
+        <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
+          YOUR SPACE
+        </span>
+        <h1 className="mt-0.5 text-[27px] font-extrabold tracking-[-0.045em] text-ink">Profile</h1>
+      </header>
+
       {user && (
-        <div className="mt-4">
-          <p className="text-lg font-semibold text-gray-900">{user.name}</p>
-          <p className="mt-1 text-sm text-gray-500">{user.email}</p>
-          <p className="mt-2 text-sm font-medium text-gray-700">
-            {role === 'club' ? 'Club' : 'Student'}
-          </p>
-        </div>
+        <section className="flex items-center gap-4 rounded-[20px] border border-orange/75 bg-[radial-gradient(circle_at_92%_5%,rgba(196,93,60,0.16),transparent_32%),#fff] p-[19px] text-ink shadow-[0_13px_28px_rgba(99,59,46,0.1)]">
+          <div className="grid size-[62px] shrink-0 place-items-center rounded-[20px] border border-[#d58b72] bg-linear-to-br from-[#cf6c49] to-[#913e28] text-[19px] font-extrabold text-white shadow-[0_7px_18px_rgba(110,52,34,0.2)]">
+            {initials(user.name)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[19px] font-bold">{user.name}</h2>
+            <p className="mt-0.5 mb-1.5 text-xs text-muted">{user.email}</p>
+            <span className="inline-block rounded-full bg-[#f8e9e4] px-2 py-1 text-[10px] font-bold text-orange-dark">
+              {role === 'club' ? 'Club' : 'Student'}
+            </span>
+          </div>
+        </section>
       )}
 
-      <div className="mt-6 flex flex-col gap-3">
+      <div className="mt-6 grid gap-2.5">
         <Link
           to="/tickets"
-          className="rounded-xl bg-gray-900 py-3 text-center text-sm font-medium text-white"
+          className="grid w-full grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
         >
-          My Tickets
+          <span className="grid size-11 place-items-center rounded-[13px] border border-orange/35 bg-white text-orange-dark">
+            <TicketIcon />
+          </span>
+          <span>
+            <strong className="block text-sm text-ink">My tickets</strong>
+            <small className="mt-0.5 block text-[10px] text-muted">
+              {ticketCount
+                ? `${ticketCount} registration${ticketCount === 1 ? '' : 's'}`
+                : 'Your registrations will appear here'}
+            </small>
+          </span>
+          <span className="grid size-[25px] place-items-center rounded-full bg-[#f0f1f5] text-[11px] font-bold text-ink">
+            {ticketCount}
+          </span>
+          <ChevronIcon />
         </Link>
+
         {role === 'club' && (
           <>
             <Link
               to="/create-event"
-              className="rounded-xl border border-gray-300 py-3 text-center text-sm font-medium text-gray-900"
+              className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
             >
-              Create Event
+              <span className="grid size-11 place-items-center rounded-[13px] border border-orange/35 bg-white text-orange-dark">
+                <PlusIcon />
+              </span>
+              <span>
+                <strong className="block text-sm text-ink">Create Event</strong>
+                <small className="mt-0.5 block text-[10px] text-muted">
+                  Draft a new campus event
+                </small>
+              </span>
+              <ChevronIcon />
             </Link>
+
             <Link
               to="/scan"
-              className="rounded-xl border border-gray-300 py-3 text-center text-sm font-medium text-gray-900"
+              className="mt-1 flex w-full items-center justify-center gap-2 rounded-[13px] border border-orange bg-transparent px-3 py-3 text-xs font-bold text-orange-dark"
             >
-              Scan Ticket
+              <TicketIcon /> Scan Ticket
             </Link>
           </>
         )}
       </div>
 
+      <section className="mt-[22px] border-t border-orange/30 pt-5">
+        <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
+          ABOUT
+        </span>
+        <p className="mt-1.5 text-xs leading-[1.65] text-muted">
+          Gather helps students discover what is happening on campus and makes joining in simple.
+        </p>
+      </section>
+
       <button
         type="button"
-        className="mt-auto pt-8 text-sm font-medium text-gray-500"
+        className="mt-auto grid w-full grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-[15px] border border-orange/35 bg-white/90 p-[13px] text-left text-[11px] font-bold text-ink shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
         onClick={switchRole}
       >
-        Switch Role
+        <span className="grid size-[34px] place-items-center rounded-[10px] border border-orange/35 bg-white text-orange-dark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="2" />
+            <path
+              d="M5 19.5c1.6-3.2 4-4.8 7-4.8s5.4 1.6 7 4.8"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
+        <span>Switch role</span>
+        <ChevronIcon />
       </button>
+
+      <p className="mt-6 text-center text-[10px] text-[#aaaebb]">Gather for Campus · Version 1.0</p>
     </main>
   )
 }

@@ -20,7 +20,6 @@ export function Search() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    setLoading(true)
     const trimmed = query.trim()
     const request = trimmed === '' ? getEvents() : searchEvents(query)
     request.then((list) => {
@@ -40,7 +39,10 @@ export function Search() {
         value={query}
         placeholder="Search events"
         className="mb-4 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none"
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setLoading(true)
+          setQuery(e.target.value)
+        }}
       />
       {loading && <p className="text-sm text-gray-500">Loading...</p>}
       {!loading && events.length === 0 && (

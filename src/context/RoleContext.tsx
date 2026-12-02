@@ -7,7 +7,7 @@ export type Role = 'student' | 'club'
 
 type RoleContextValue = {
   role: Role | null
-  setRole: (role: Role) => void
+  setRole: (role: Role | null) => void
 }
 
 const RoleContext = createContext<RoleContextValue | null>(null)

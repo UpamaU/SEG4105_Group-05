@@ -8,8 +8,10 @@ import { Calendar } from './pages/Calendar'
 import { CreateEvent } from './pages/CreateEvent'
 import { EventDetail } from './pages/EventDetail'
 import { Home } from './pages/Home'
+import { MyTickets } from './pages/MyTickets'
 import { Profile } from './pages/Profile'
 import { RoleSelect } from './pages/RoleSelect'
+import { ScanTicket } from './pages/ScanTicket'
 import { Search } from './pages/Search'
 import { Splash } from './pages/Splash'
 import { Ticket } from './pages/Ticket'
@@ -26,10 +28,12 @@ export default function App() {
           <Route path="/home" element={<Home />} />
           <Route path="/search" element={<Search />} />
           <Route path="/calendar" element={<Calendar />} />
-          <Route path="/events/:id" element={<EventDetail />} />
-          <Route path="/ticket" element={<Ticket />} />
+          <Route path="/event/:id" element={<EventDetail />} />
+          <Route path="/ticket/:id" element={<Ticket />} />
+          <Route path="/tickets" element={<MyTickets />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/create-event" element={<CreateEvent />} />
+          <Route path="/scan" element={<ScanTicket />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

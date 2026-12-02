@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { EventCard } from '../components/EventCard'
 import { getEvents, getEventsByDate, type Event } from '../lib/api'
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const MONTHS = [
   'January',
   'February',
@@ -37,22 +37,59 @@ function dateStamp(year: number, month: number, day: number) {
   return `${year}-${pad(month + 1)}-${pad(day)}`
 }
 
+/** Calendar glyph for the empty-day state. */
+function CalendarIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" strokeWidth="2" />
+      <path d="M8 3.5v3M16 3.5v3M3.5 9.5h17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** Skeleton placeholders shown while day events load. */
+function SkeletonCards() {
+  return (
+    <div className="mt-[11px] grid gap-2.5" aria-label="Loading events">
+      {[1, 2].map((item) => (
+        <div
+          key={item}
+          className="flex items-center gap-3.5 rounded-[18px] border border-line bg-white p-3"
+        >
+          <span className="h-[82px] w-[76px] shrink-0 animate-pulse rounded-[10px] bg-[#eee8e4]" />
+          <span className="grid w-full gap-2">
+            <i className="block h-2.5 w-[35%] animate-pulse rounded-[10px] bg-[#eee8e4]" />
+            <i className="block h-3.5 w-[80%] animate-pulse rounded-[10px] bg-[#eee8e4]" />
+            <i className="block h-2.5 w-[60%] animate-pulse rounded-[10px] bg-[#eee8e4]" />
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** Renders the current month grid and events for the selected day. */
 export function Calendar() {
   const today = todayStamp()
   const now = new Date()
+  const [view, setView] = useState<'month' | 'list'>('month')
   const [viewYear, setViewYear] = useState(now.getFullYear())
   const [viewMonth, setViewMonth] = useState(now.getMonth())
   const [selected, setSelected] = useState(today)
   const [eventDates, setEventDates] = useState<Set<string>>(new Set())
+  const [allEvents, setAllEvents] = useState<Event[]>([])
   const [dayEvents, setDayEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     getEvents().then((list) => {
+      const upcoming = list
+        .filter((event) => event.date >= today)
+        .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+      setAllEvents(upcoming)
       setEventDates(new Set(list.map((event) => event.date)))
     })
-  }, [])
+  }, [today])
 
   useEffect(() => {
     getEventsByDate(selected).then((list) => {
@@ -88,75 +125,175 @@ export function Calendar() {
     ...Array.from({ length: lastDay }, (_, i) => i + 1),
   ]
 
+  const selectedLabel = (() => {
+    const parsed = new Date(`${selected}T12:00:00`)
+    if (Number.isNaN(parsed.getTime())) return selected
+    return parsed.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+  })()
+
   return (
-    <main className="p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <button type="button" className="px-2 text-sm font-medium text-gray-500" onClick={prevMonth}>
-          Prev
-        </button>
-        <h1 className="text-base font-semibold text-gray-900">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+      <header className="mb-5">
+        <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
+          YOUR MONTH AT A GLANCE
+        </span>
+        <h1 className="mt-0.5 text-[27px] font-extrabold tracking-[-0.045em] text-ink">
           {MONTHS[viewMonth]} {viewYear}
         </h1>
-        <button type="button" className="px-2 text-sm font-medium text-gray-500" onClick={nextMonth}>
-          Next
+      </header>
+
+      <div className="mb-5 grid grid-cols-2 gap-0.5 rounded-[13px] border border-orange/25 bg-[#efefec] p-0.5">
+        <button
+          type="button"
+          className={`rounded-[10px] px-2 py-2 text-[11px] font-bold ${
+            view === 'month'
+              ? 'bg-white text-orange-dark shadow-[inset_0_0_0_1px_rgba(196,93,60,0.45),0_3px_10px_rgba(99,59,46,0.07)]'
+              : 'text-muted'
+          }`}
+          onClick={() => setView('month')}
+        >
+          Month
+        </button>
+        <button
+          type="button"
+          className={`rounded-[10px] px-2 py-2 text-[11px] font-bold ${
+            view === 'list'
+              ? 'bg-white text-orange-dark shadow-[inset_0_0_0_1px_rgba(196,93,60,0.45),0_3px_10px_rgba(99,59,46,0.07)]'
+              : 'text-muted'
+          }`}
+          onClick={() => setView('list')}
+        >
+          List
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-0.5 text-center text-[11px] text-gray-400">
-        {WEEKDAYS.map((day) => (
-          <div key={day} className="py-1">
-            {day}
+      {view === 'list' ? (
+        allEvents.length === 0 ? (
+          <div className="flex min-h-[220px] flex-col items-center justify-center text-center text-[#b5b9c3]">
+            <span className="grid size-16 place-items-center rounded-[20px] border border-orange/35 bg-white text-orange-dark">
+              <CalendarIcon />
+            </span>
+            <h3 className="mt-3 mb-1 text-[17px] text-ink">No upcoming events</h3>
+            <p className="max-w-[250px] text-[13px] leading-normal text-muted">
+              Check back soon for more campus events.
+            </p>
           </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-7 gap-0.5">
-        {cells.map((day, index) => {
-          if (day === null) {
-            return <div key={`blank-${index}`} className="h-10" />
-          }
-          const stamp = dateStamp(viewYear, viewMonth, day)
-          const isToday = stamp === today
-          const isSelected = stamp === selected
-          const hasEvent = eventDates.has(stamp)
-          return (
-            <button
-              key={stamp}
-              type="button"
-              className={`flex h-10 flex-col items-center justify-center rounded-lg text-xs ${
-                isSelected ? 'bg-gray-900 text-white' : isToday ? 'bg-gray-100 text-gray-900' : 'text-gray-800'
-              }`}
-              onClick={() => {
-                setLoading(true)
-                setSelected(stamp)
-              }}
-            >
-              {day}
-              {hasEvent && (
-                <span
-                  className={`mt-0.5 h-1 w-1 rounded-full ${isSelected ? 'bg-white' : 'bg-gray-900'}`}
-                />
-              )}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="mt-4">
-        {loading && <p className="text-sm text-gray-500">Loading...</p>}
-        {!loading && dayEvents.length === 0 && (
-          <p className="text-sm text-gray-500">No events on this day</p>
-        )}
-        {!loading && dayEvents.length > 0 && (
-          <ul className="flex flex-col gap-3">
-            {dayEvents.map((event) => (
+        ) : (
+          <ul className="grid gap-2.5">
+            {allEvents.map((event) => (
               <li key={event.id}>
                 <EventCard event={event} />
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        )
+      ) : (
+        <>
+          <div className="mb-[18px] flex items-center justify-between">
+            <button
+              type="button"
+              className="grid size-[34px] place-items-center rounded-full border border-line text-[21px] text-ink"
+              aria-label="Previous month"
+              onClick={prevMonth}
+            >
+              ‹
+            </button>
+            <span className="text-sm font-bold text-ink">{MONTHS[viewMonth]}</span>
+            <button
+              type="button"
+              className="grid size-[34px] place-items-center rounded-full border border-line text-[21px] text-ink"
+              aria-label="Next month"
+              onClick={nextMonth}
+            >
+              ›
+            </button>
+          </div>
+
+          <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold text-[#a0a5b1]">
+            {WEEKDAYS.map((day, index) => (
+              <span key={`${day}-${index}`}>{day}</span>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1.5">
+            {cells.map((day, index) => {
+              if (day === null) {
+                return <div key={`blank-${index}`} className="aspect-square" />
+              }
+              const stamp = dateStamp(viewYear, viewMonth, day)
+              const isSelected = stamp === selected
+              const hasEvent = eventDates.has(stamp)
+              return (
+                <button
+                  key={stamp}
+                  type="button"
+                  className={`relative grid aspect-square place-items-center rounded-xl text-xs ${
+                    isSelected
+                      ? 'bg-orange font-bold text-white'
+                      : stamp === today
+                        ? 'bg-[#f1ebe7] text-ink'
+                        : 'text-ink'
+                  }`}
+                  onClick={() => {
+                    setLoading(true)
+                    setSelected(stamp)
+                  }}
+                >
+                  {day}
+                  {hasEvent && (
+                    <span
+                      className={`absolute bottom-[5px] size-[3px] rounded-full ${
+                        isSelected ? 'bg-white' : 'bg-orange'
+                      }`}
+                    />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="mt-3.5 flex gap-3.5 text-[8px] text-muted">
+            <span className="flex items-center gap-1.5">
+              <i className="block size-1.5 rounded-full bg-orange" /> Event
+            </span>
+          </div>
+
+          <div className="mt-7 border-t border-line pt-[21px]">
+            <div className="mb-1">
+              <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
+                SELECTED DAY
+              </span>
+              <h2 className="mt-0.5 text-[21px] font-extrabold tracking-[-0.03em] text-ink">
+                {selectedLabel}
+              </h2>
+            </div>
+
+            {loading && <SkeletonCards />}
+
+            {!loading && dayEvents.length === 0 && (
+              <div className="flex min-h-[220px] flex-col items-center justify-center text-center text-[#b5b9c3]">
+                <span className="grid size-16 place-items-center rounded-[20px] border border-orange/35 bg-white text-orange-dark">
+                  <CalendarIcon />
+                </span>
+                <h3 className="mt-3 mb-1 text-[17px] text-ink">No plans yet</h3>
+                <p className="max-w-[250px] text-[13px] leading-normal text-muted">
+                  A good day to try something new.
+                </p>
+              </div>
+            )}
+
+            {!loading && dayEvents.length > 0 && (
+              <ul className="mt-[11px] grid gap-2.5">
+                {dayEvents.map((event) => (
+                  <li key={event.id}>
+                    <EventCard event={event} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
     </main>
   )
 }

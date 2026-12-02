@@ -1,0 +1,10 @@
+/**
+ * Global styles. Tailwind v4 entry plus page background behind the phone frame.
+ */
+@import 'tailwindcss';
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: #e5e7eb;
+}

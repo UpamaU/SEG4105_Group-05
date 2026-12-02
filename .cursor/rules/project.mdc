@@ -1,0 +1,10 @@
+---
+alwaysApply: true
+---
+- Stack: Vite, React, TypeScript, Tailwind, Supabase, React Router.
+- Every file starts with a comment block saying what the file does.
+- Every function/component has a short comment above it saying what it does.
+- Mobile-first UI at ~390px wide, centered in a phone-style frame on desktop.
+- No auth, QR, analytics, notifications, or recommendation algorithm.
+- Role (student | club) comes from RoleContext. Club sees extra Create Event and Scan Ticket buttons on Profile.
+- Keep it minimal MVP. Prefer simple code over abstractions.

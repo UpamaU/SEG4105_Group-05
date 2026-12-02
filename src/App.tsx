@@ -1,0 +1,39 @@
+/**
+ * App routes inside the phone frame.
+ */
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AppLayout } from './layouts/AppLayout'
+import { PhoneFrame } from './layouts/PhoneFrame'
+import { Calendar } from './pages/Calendar'
+import { CreateEvent } from './pages/CreateEvent'
+import { EventDetail } from './pages/EventDetail'
+import { Home } from './pages/Home'
+import { Profile } from './pages/Profile'
+import { RoleSelect } from './pages/RoleSelect'
+import { Search } from './pages/Search'
+import { Splash } from './pages/Splash'
+import { Ticket } from './pages/Ticket'
+
+/** Declares splash, role select, and tabbed screens. */
+export default function App() {
+  return (
+    <PhoneFrame>
+      <div className="flex min-h-0 flex-1 flex-col">
+      <Routes>
+        <Route path="/" element={<Splash />} />
+        <Route path="/role" element={<RoleSelect />} />
+        <Route element={<AppLayout />}>
+          <Route path="/home" element={<Home />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/calendar" element={<Calendar />} />
+          <Route path="/events/:id" element={<EventDetail />} />
+          <Route path="/ticket" element={<Ticket />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/create-event" element={<CreateEvent />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      </div>
+    </PhoneFrame>
+  )
+}

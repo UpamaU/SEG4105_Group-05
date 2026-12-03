@@ -57,6 +57,7 @@ export function EditClubProfile() {
   const [contactEmail, setContactEmail] = useState('')
   const [logoUrl, setLogoUrl] = useState('')
   const [loaded, setLoaded] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
   const [apiError, setApiError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -71,10 +72,14 @@ export function EditClubProfile() {
         setCategory(club.category)
         setContactEmail(club.contactEmail)
         setLogoUrl(club.logoUrl ?? '')
+        setLoadError('')
         setLoaded(true)
       })
-      .catch(() => {
-        if (!cancelled) setLoaded(true)
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : 'Could not load club profile')
+          setLoaded(true)
+        }
       })
 
     return () => {
@@ -125,7 +130,7 @@ export function EditClubProfile() {
   const previewInitials = initials(previewName)
 
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <Link
         to="/profile"
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-bold text-ink"
@@ -144,6 +149,8 @@ export function EditClubProfile() {
 
       {!loaded ? (
         <p className="text-sm text-muted">Loading...</p>
+      ) : loadError ? (
+        <p className="text-sm text-[#a34c39]">{loadError}</p>
       ) : (
         <>
           <div className="mb-5 flex items-center gap-3.5 rounded-[18px] border border-orange/35 bg-white/90 p-3.5">

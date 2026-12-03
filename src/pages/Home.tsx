@@ -12,7 +12,14 @@ import { EventCard } from '../components/EventCard'
 import { RefreshButton } from '../components/RefreshButton'
 import { Skeleton } from '../components/Skeleton'
 import { usePageRefresh } from '../components/usePageRefresh'
-import { getEvents, type Category, type Event } from '../lib/api'
+import { useRole } from '../context/useRole'
+import {
+  getClubForCurrentUser,
+  getEvents,
+  getUserForRole,
+  type Category,
+  type Event,
+} from '../lib/api'
 import heroImage from '../assets/hero.png'
 
 /** Converts the chip selection into an optional API category filter. */
@@ -58,12 +65,47 @@ function SparkIcon() {
   )
 }
 
+/** Builds two-letter initials from a display name. */
+function initials(name: string) {
+  return name
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+
 /** Loads upcoming events soonest first and lists them as cards. */
 export function Home() {
+  const { role } = useRole()
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [category, setCategory] = useState<CategoryFilter>('All')
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [avatarLabel, setAvatarLabel] = useState('')
+
+  useEffect(() => {
+    if (!role) return
+
+    let cancelled = false
+    const request =
+      role === 'student'
+        ? getUserForRole('student').then((user) => initials(user.name))
+        : getClubForCurrentUser().then((club) => initials(club.name))
+
+    request
+      .then((label) => {
+        if (!cancelled) setAvatarLabel(label)
+      })
+      .catch(() => {
+        if (!cancelled) setAvatarLabel('')
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [role])
 
   useEffect(() => {
     getEvents(categoryParam(category))
@@ -73,10 +115,12 @@ export function Home() {
           .filter((event) => event.date >= today)
           .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
         setEvents(upcoming)
+        setError('')
         setLoading(false)
         finishRefresh()
       })
       .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Could not load events')
         setLoading(false)
         finishRefresh(err)
       })
@@ -92,7 +136,7 @@ export function Home() {
 
   return (
     <main className="min-h-full bg-linear-to-b from-white to-[#fafafa]">
-      <header className="flex items-center justify-between gap-3 px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-[18px]">
+      <header className="flex items-center justify-between gap-3 px-[22px] pb-[18px]">
         <div className="min-w-0">
           <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
             {todayEyebrow()}
@@ -108,12 +152,13 @@ export function Home() {
             className="grid size-12 place-items-center rounded-full border border-[#d58b72] bg-linear-to-br from-[#cf6c49] to-[#913e28] text-xs font-bold text-white shadow-[0_7px_18px_rgba(110,52,34,0.2)]"
             aria-label="Open profile"
           >
-            MC
+            {avatarLabel || '·'}
           </Link>
         </div>
       </header>
 
       <div className="px-[22px] pb-8">
+        {error && <p className="mb-4 text-sm text-[#a34c39]">{error}</p>}
         {featured && (
           <Link
             to={`/event/${featured.id}`}
@@ -172,7 +217,7 @@ export function Home() {
             </div>
           )}
 
-          {!loading && events.length === 0 && (
+          {!loading && !error && events.length === 0 && (
             <EmptyState
               icon={<SparkIcon />}
               message="Nothing here yet"
@@ -180,7 +225,7 @@ export function Home() {
             />
           )}
 
-          {!loading && events.length > 0 && (
+          {!loading && !error && events.length > 0 && (
             <ul className="mt-[11px] grid gap-2.5">
               {events.map((event) => (
                 <li key={event.id}>

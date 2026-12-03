@@ -70,16 +70,19 @@ export function MyTickets() {
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [tickets, setTickets] = useState<{ rsvp: Rsvp; event: Event }[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming')
 
   useEffect(() => {
     getMyTickets()
       .then((list) => {
         setTickets(list)
+        setError('')
         setLoading(false)
         finishRefresh()
       })
       .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Could not load tickets')
         setLoading(false)
         finishRefresh(err)
       })
@@ -91,7 +94,7 @@ export function MyTickets() {
   )
 
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <div className="mb-6 flex items-center justify-between gap-3">
         <button
           type="button"
@@ -139,7 +142,9 @@ export function MyTickets() {
 
       {loading && <p className="text-sm text-muted">Loading...</p>}
 
-      {!loading && visible.length === 0 && (
+      {error && <p className="mb-4 text-sm text-[#a34c39]">{error}</p>}
+
+      {!loading && !error && visible.length === 0 && (
         <div className="flex min-h-[220px] flex-col items-center justify-center text-center">
           <span className="grid size-16 place-items-center rounded-[20px] border border-orange/35 bg-white text-orange-dark">
             <TicketIcon />
@@ -160,7 +165,7 @@ export function MyTickets() {
         </div>
       )}
 
-      {!loading && visible.length > 0 && (
+      {!loading && !error && visible.length > 0 && (
         <ul className="grid gap-3.5">
           {visible.map(({ rsvp, event }) => (
             <li key={rsvp.id}>

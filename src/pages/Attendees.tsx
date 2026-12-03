@@ -66,7 +66,7 @@ function initials(name: string) {
     .toUpperCase()
 }
 
-/** Filters attendees by search query and check-in chip. */
+/** Filters attendees by name or ticket-code search and check-in chip. */
 function filterAttendees(
   attendees: Attendee[],
   query: string,
@@ -74,7 +74,13 @@ function filterAttendees(
 ): Attendee[] {
   const q = query.trim().toLowerCase()
   return attendees.filter((attendee) => {
-    if (q && !attendee.studentName.toLowerCase().includes(q)) return false
+    if (
+      q &&
+      !attendee.studentName.toLowerCase().includes(q) &&
+      !attendee.ticketCode.toLowerCase().includes(q)
+    ) {
+      return false
+    }
     if (filter === 'Checked in') return attendee.checkedIn
     if (filter === 'Not checked in') return !attendee.checkedIn
     return true
@@ -175,7 +181,7 @@ export function Attendees() {
   }
 
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <Link
         to={`/event/${event.id}`}
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-bold text-ink"
@@ -209,7 +215,7 @@ export function Attendees() {
           label="Search attendees"
           hint="Optional"
           value={query}
-          placeholder="Search by name"
+          placeholder="Search by name or ticket code"
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
@@ -259,7 +265,7 @@ export function Attendees() {
                 <strong className="block truncate text-[11px] text-ink">
                   {attendee.studentName}
                 </strong>
-                <small className="mt-0.5 block truncate text-[8px] text-muted">
+                <small className="mt-0.5 block truncate font-mono text-[8px] text-muted">
                   {attendee.ticketCode}
                 </small>
               </div>

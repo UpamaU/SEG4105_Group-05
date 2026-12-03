@@ -87,6 +87,7 @@ export function ScanTicket() {
   const [selectedEventId, setSelectedEventId] = useState('')
   const [ticketCode, setTicketCode] = useState('')
   const [saving, setSaving] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [recent, setRecent] = useState<RecentCheckIn[]>([])
   const [counts, setCounts] = useState<CheckInCounts | null>(null)
@@ -97,9 +98,12 @@ export function ScanTicket() {
       .then(([list, recentList]) => {
         setEvents(list)
         setRecent(recentList)
+        setError('')
+        setLoading(false)
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : 'Could not load scan data')
+        setLoading(false)
       })
   }, [])
 
@@ -151,8 +155,16 @@ export function ScanTicket() {
   const selectedEvent = events.find((event) => event.id === selectedEventId)
   const showCounter = Boolean(selectedEventId && counts)
 
+  if (loading) {
+    return (
+      <main className="p-[22px]">
+        <p className="text-sm text-muted">Loading...</p>
+      </main>
+    )
+  }
+
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <Link
         to="/profile"
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-bold text-ink"

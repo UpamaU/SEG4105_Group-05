@@ -66,11 +66,14 @@ export function Ticket() {
   const [attendeeName, setAttendeeName] = useState('')
   const [resolvedId, setResolvedId] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const missingId = !id
   const loading = Boolean(id) && resolvedId !== id
-  const showNotFound = missingId || (resolvedId === id && (notFound || !ticket))
+  const showLoadError = Boolean(id) && resolvedId === id && Boolean(loadError)
+  const showNotFound =
+    missingId || (resolvedId === id && !loadError && (notFound || !ticket))
 
   useEffect(() => {
     if (!id) return
@@ -81,6 +84,7 @@ export function Ticket() {
         if (!found) {
           setNotFound(true)
           setTicket(null)
+          setLoadError('')
           setResolvedId(id)
           finishRefresh()
           return
@@ -89,10 +93,16 @@ export function Ticket() {
         setTicket(found)
         setAttendeeName(user?.name ?? '')
         setNotFound(false)
+        setLoadError('')
         setResolvedId(id)
         finishRefresh()
       })
-      .catch((err) => finishRefresh(err))
+      .catch((err) => {
+        setLoadError(err instanceof Error ? err.message : 'Could not load ticket')
+        setTicket(null)
+        setResolvedId(id)
+        finishRefresh(err)
+      })
   }, [id, refreshKey, finishRefresh])
 
   /** Cancels this ticket after confirm, then returns to My tickets. */
@@ -109,6 +119,17 @@ export function Ticket() {
     } finally {
       setCancelling(false)
     }
+  }
+
+  if (showLoadError) {
+    return (
+      <main className="p-[22px]">
+        <p className="text-sm text-[#a34c39]">{loadError}</p>
+        <Link to="/home" className="mt-4 inline-block text-sm font-bold text-orange-dark underline">
+          Back to Home
+        </Link>
+      </main>
+    )
   }
 
   if (showNotFound) {
@@ -134,7 +155,7 @@ export function Ticket() {
   const isValid = !rsvp.checkedIn
 
   return (
-    <main className="relative min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="relative min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <div className="mb-6 flex items-center justify-between gap-3">
         <button
           type="button"

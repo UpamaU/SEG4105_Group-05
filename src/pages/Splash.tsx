@@ -35,14 +35,14 @@ function ArrowIcon() {
 /** Splash with Gather welcome art and a path into role selection. */
 export function Splash() {
   return (
-    <main className="relative flex h-full min-h-0 flex-1 flex-col justify-end overflow-hidden bg-linear-to-b from-white to-[#f6f6f3] px-[26px] pt-[calc(max(env(safe-area-inset-top),3.5rem)+4px)] pb-11 text-ink">
+    <main className="relative flex h-full min-h-0 flex-1 flex-col justify-end overflow-hidden bg-linear-to-b from-white to-[#f6f6f3] px-[26px] pb-11 text-ink">
       <span
         className="pointer-events-none absolute -top-[20%] -right-[65%] size-[430px] rounded-full border border-orange/30 shadow-[0_0_0_24px_rgba(196,93,60,0.035)]"
         aria-hidden="true"
       />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[44%]" aria-hidden="true">
-        <div className="absolute top-[calc(max(env(safe-area-inset-top),3.5rem)+10px)] left-[26px] grid size-[52px] place-items-center rounded-[17px] border border-orange bg-white text-orange-dark shadow-[0_12px_30px_rgba(125,58,38,0.14)]">
+        <div className="absolute top-[62px] left-[26px] grid size-[52px] place-items-center rounded-[17px] border border-orange bg-white text-orange-dark shadow-[0_12px_30px_rgba(125,58,38,0.14)]">
           <SparkIcon />
         </div>
         <span className="absolute top-[17%] right-[20%] size-[106px] rounded-full border-[30px] border-orange opacity-85" />

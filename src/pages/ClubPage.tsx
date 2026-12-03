@@ -81,9 +81,12 @@ export function ClubPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [resolvedId, setResolvedId] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const missingId = !id
   const loading = Boolean(id) && resolvedId !== id
-  const showNotFound = missingId || (resolvedId === id && (notFound || !club))
+  const showLoadError = Boolean(id) && resolvedId === id && Boolean(loadError)
+  const showNotFound =
+    missingId || (resolvedId === id && !loadError && (notFound || !club))
 
   useEffect(() => {
     if (!id) return
@@ -94,6 +97,7 @@ export function ClubPage() {
           setNotFound(true)
           setClub(null)
           setEvents([])
+          setLoadError('')
           setResolvedId(id)
           finishRefresh()
           return
@@ -107,11 +111,28 @@ export function ClubPage() {
         setClub(found)
         setEvents(upcoming)
         setNotFound(false)
+        setLoadError('')
         setResolvedId(id)
         finishRefresh()
       })
-      .catch((err) => finishRefresh(err))
+      .catch((err) => {
+        setLoadError(err instanceof Error ? err.message : 'Could not load club')
+        setClub(null)
+        setResolvedId(id)
+        finishRefresh(err)
+      })
   }, [id, refreshKey, finishRefresh])
+
+  if (showLoadError) {
+    return (
+      <main className="p-[22px]">
+        <p className="text-sm text-[#a34c39]">{loadError}</p>
+        <Link to="/home" className="mt-4 inline-block text-sm font-bold text-orange-dark underline">
+          Back to Home
+        </Link>
+      </main>
+    )
+  }
 
   if (showNotFound) {
     return (
@@ -133,7 +154,7 @@ export function ClubPage() {
   }
 
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <div className="mb-5 flex items-center justify-between gap-3">
         <button
           type="button"

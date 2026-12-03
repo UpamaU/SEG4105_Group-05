@@ -94,6 +94,7 @@ export function Calendar() {
   const [allEvents, setAllEvents] = useState<Event[]>([])
   const [dayEvents, setDayEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     Promise.all([
@@ -111,10 +112,12 @@ export function Calendar() {
         setRegisteredDates(new Set(dates))
         setRegisteredEventIds(new Set(tickets.map((item) => item.event.id)))
         setDayEvents(dayList)
+        setError('')
         setLoading(false)
         finishRefresh()
       })
       .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Could not load calendar')
         setLoading(false)
         finishRefresh(err)
       })
@@ -154,7 +157,7 @@ export function Calendar() {
   })()
 
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <header className="mb-5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
@@ -166,6 +169,8 @@ export function Calendar() {
         </div>
         <RefreshButton onClick={refresh} loading={refreshing} />
       </header>
+
+      {error && <p className="mb-4 text-sm text-[#a34c39]">{error}</p>}
 
       <div className="mb-5 grid grid-cols-2 gap-0.5 rounded-[13px] border border-orange/25 bg-[#efefec] p-0.5">
         <button
@@ -214,90 +219,92 @@ export function Calendar() {
         )
       ) : (
         <>
-          <div className="mb-[18px] flex items-center justify-between">
-            <button
-              type="button"
-              className="grid size-[34px] place-items-center rounded-full border border-line text-[21px] text-ink"
-              aria-label="Previous month"
-              onClick={prevMonth}
-            >
-              ‹
-            </button>
-            <span className="text-sm font-bold text-ink">{MONTHS[viewMonth]}</span>
-            <button
-              type="button"
-              className="grid size-[34px] place-items-center rounded-full border border-line text-[21px] text-ink"
-              aria-label="Next month"
-              onClick={nextMonth}
-            >
-              ›
-            </button>
-          </div>
+          <div className="rounded-[18px] border border-orange/35 bg-white/90 p-4 shadow-[0_7px_20px_rgba(99,59,46,0.055)]">
+            <div className="mb-[18px] flex items-center justify-between">
+              <button
+                type="button"
+                className="grid size-[34px] place-items-center rounded-full border border-line text-[21px] text-ink"
+                aria-label="Previous month"
+                onClick={prevMonth}
+              >
+                ‹
+              </button>
+              <span className="text-sm font-bold text-ink">{MONTHS[viewMonth]}</span>
+              <button
+                type="button"
+                className="grid size-[34px] place-items-center rounded-full border border-line text-[21px] text-ink"
+                aria-label="Next month"
+                onClick={nextMonth}
+              >
+                ›
+              </button>
+            </div>
 
-          <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold text-[#a0a5b1]">
-            {WEEKDAYS.map((day, index) => (
-              <span key={`${day}-${index}`}>{day}</span>
-            ))}
-          </div>
+            <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold text-[#a0a5b1]">
+              {WEEKDAYS.map((day, index) => (
+                <span key={`${day}-${index}`}>{day}</span>
+              ))}
+            </div>
 
-          <div className="grid grid-cols-7 gap-1.5">
-            {cells.map((day, index) => {
-              if (day === null) {
-                return <div key={`blank-${index}`} className="aspect-square" />
-              }
-              const stamp = dateStamp(viewYear, viewMonth, day)
-              const isSelected = stamp === selected
-              const hasEvent = eventDates.has(stamp)
-              const isRegistered = registeredDates.has(stamp)
-              return (
-                <button
-                  key={stamp}
-                  type="button"
-                  className={`relative grid aspect-square place-items-center rounded-xl text-xs ${
-                    isSelected
-                      ? 'bg-orange font-bold text-white'
-                      : stamp === today
-                        ? 'bg-[#f1ebe7] text-ink'
-                        : 'text-ink'
-                  }`}
-                  onClick={() => {
-                    setLoading(true)
-                    setSelected(stamp)
-                  }}
-                >
-                  {day}
-                  {isRegistered && (
-                    <span
-                      className="absolute top-0.5 right-0.5 grid size-2.5 place-items-center text-registered"
-                      aria-hidden="true"
-                    >
-                      <RegisteredCheck className="size-2.5" />
-                    </span>
-                  )}
-                  {hasEvent && (
-                    <span
-                      className={`absolute bottom-[5px] size-[3px] rounded-full ${
-                        isSelected ? 'bg-white' : 'bg-orange'
-                      }`}
-                    />
-                  )}
-                </button>
-              )
-            })}
-          </div>
+            <div className="grid grid-cols-7 gap-1.5">
+              {cells.map((day, index) => {
+                if (day === null) {
+                  return <div key={`blank-${index}`} className="aspect-square" />
+                }
+                const stamp = dateStamp(viewYear, viewMonth, day)
+                const isSelected = stamp === selected
+                const hasEvent = eventDates.has(stamp)
+                const isRegistered = registeredDates.has(stamp)
+                return (
+                  <button
+                    key={stamp}
+                    type="button"
+                    className={`relative grid aspect-square place-items-center rounded-xl text-xs ${
+                      isSelected
+                        ? 'bg-orange font-bold text-white'
+                        : stamp === today
+                          ? 'bg-[#f1ebe7] text-ink'
+                          : 'text-ink'
+                    }`}
+                    onClick={() => {
+                      setLoading(true)
+                      setSelected(stamp)
+                    }}
+                  >
+                    {day}
+                    {isRegistered && (
+                      <span
+                        className="absolute top-0.5 right-0.5 grid size-2.5 place-items-center text-registered"
+                        aria-hidden="true"
+                      >
+                        <RegisteredCheck className="size-2.5" />
+                      </span>
+                    )}
+                    {hasEvent && (
+                      <span
+                        className={`absolute bottom-[5px] size-[3px] rounded-full ${
+                          isSelected ? 'bg-white' : 'bg-orange'
+                        }`}
+                      />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
 
-          <div className="mt-3.5 flex gap-3.5 text-[8px] text-muted">
-            <span className="flex items-center gap-1.5">
-              <i className="block size-1.5 rounded-full bg-orange" /> Event
-            </span>
-            {role === 'student' && (
-              <span className="flex items-center gap-1.5 text-registered">
-                <RegisteredCheck className="size-2.5" /> Registered
+            <div className="mt-3.5 flex gap-3.5 text-[8px] text-muted">
+              <span className="flex items-center gap-1.5">
+                <i className="block size-1.5 rounded-full bg-orange" /> Event
               </span>
-            )}
+              {role === 'student' && (
+                <span className="flex items-center gap-1.5 text-registered">
+                  <RegisteredCheck className="size-2.5" /> Registered
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="mt-7 border-t border-line pt-[21px]">
+          <div className="mt-7">
             <div className="mb-1">
               <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
                 SELECTED DAY

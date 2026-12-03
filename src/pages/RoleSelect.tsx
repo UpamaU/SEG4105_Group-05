@@ -3,6 +3,7 @@
  */
 import { useNavigate } from 'react-router-dom'
 import { useRole, type Role } from '../context/useRole'
+import { StatusBarSpacer } from '../layouts/StatusBarSpacer'
 
 /** Chevron-left glyph for the back control. */
 function BackIcon() {
@@ -75,7 +76,8 @@ export function RoleSelect() {
   }
 
   return (
-    <main className="flex h-full min-h-0 flex-1 flex-col bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[max(env(safe-area-inset-top),3.5rem)] pb-7">
+    <main className="flex h-full min-h-0 flex-1 flex-col bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-7">
+      <StatusBarSpacer />
       <button
         type="button"
         className="flex items-center gap-1.5 self-start text-sm font-bold text-ink"

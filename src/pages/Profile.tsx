@@ -190,7 +190,7 @@ export function Profile() {
   }
 
   return (
-    <main className="flex min-h-full flex-col bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="flex min-h-full flex-col bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <header className="mb-5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">

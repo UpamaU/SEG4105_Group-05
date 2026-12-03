@@ -134,7 +134,7 @@ export function EventForm({
   const isEdit = mode === 'edit'
 
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <Link
         to={cancelTo}
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-bold text-ink"

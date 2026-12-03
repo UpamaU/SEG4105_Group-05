@@ -9,6 +9,7 @@ import { RefreshButton } from '../components/RefreshButton'
 import { usePageRefresh } from '../components/usePageRefresh'
 import { useToast } from '../components/useToast'
 import { useRole } from '../context/useRole'
+import { STATUS_BAR_BLEED_CLASS } from '../layouts/StatusBarSpacer'
 import {
   cancelRegistration,
   deleteEvent,
@@ -139,9 +140,12 @@ export function EventDetail() {
   const [togglingSaved, setTogglingSaved] = useState(false)
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const missingId = !id
   const loading = Boolean(id) && resolvedId !== id
-  const showNotFound = missingId || (resolvedId === id && (notFound || !event))
+  const showLoadError = Boolean(id) && resolvedId === id && Boolean(loadError)
+  const showNotFound =
+    missingId || (resolvedId === id && !loadError && (notFound || !event))
 
   useEffect(() => {
     if (!id) return
@@ -158,6 +162,7 @@ export function EventDetail() {
           setNotFound(true)
           setEvent(null)
           setOwnsEvent(false)
+          setLoadError('')
           setResolvedId(id)
           finishRefresh()
           return
@@ -173,10 +178,16 @@ export function EventDetail() {
         setSaved(isSaved)
         setOwnsEvent(Boolean(currentClub && found.clubId === currentClub.id))
         setNotFound(false)
+        setLoadError('')
         setResolvedId(id)
         finishRefresh()
       })
-      .catch((err) => finishRefresh(err))
+      .catch((err) => {
+        setLoadError(err instanceof Error ? err.message : 'Could not load event')
+        setEvent(null)
+        setResolvedId(id)
+        finishRefresh(err)
+      })
   }, [id, role, refreshKey, finishRefresh])
 
   /** Toggles the bookmark and shows a short toast. */
@@ -251,6 +262,17 @@ export function EventDetail() {
     }
   }
 
+  if (showLoadError) {
+    return (
+      <main className="p-[22px]">
+        <p className="text-sm text-[#a34c39]">{loadError}</p>
+        <Link to="/home" className="mt-4 inline-block text-sm font-bold text-orange-dark underline">
+          Back to Home
+        </Link>
+      </main>
+    )
+  }
+
   if (showNotFound) {
     return (
       <main className="p-[22px]">
@@ -278,7 +300,9 @@ export function EventDetail() {
 
   return (
     <main className={`relative min-h-full bg-linear-to-b from-white to-[#fafafa] ${isStudent ? 'pb-28' : 'pb-8'}`}>
-      <div className="relative h-[calc(270px+max(env(safe-area-inset-top),0px))] overflow-hidden bg-linear-to-br from-[#cf6b48] to-[#8e3c27] px-[22px] pt-[max(env(safe-area-inset-top),0.5rem)] pb-6 text-white">
+      <div
+        className={`relative h-[322px] overflow-hidden bg-linear-to-br from-[#cf6b48] to-[#8e3c27] px-[22px] pb-6 text-white ${STATUS_BAR_BLEED_CLASS}`}
+      >
         <div className="relative z-2 flex items-center justify-between gap-3">
           <button
             type="button"

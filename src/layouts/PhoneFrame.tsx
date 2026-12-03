@@ -1,5 +1,6 @@
 /**
  * Centers the app in a ~390px phone-style frame on desktop.
+ * Top content inset is owned by StatusBarSpacer inside scroll areas / entry pages.
  */
 import type { ReactNode } from 'react'
 

@@ -43,6 +43,7 @@ export function Search() {
   const [category, setCategory] = useState<CategoryFilter>('All')
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const trimmed = query.trim()
@@ -55,10 +56,12 @@ export function Search() {
         const shown =
           trimmed === '' ? list.filter((event) => event.date >= today) : list
         setEvents(shown)
+        setError('')
         setLoading(false)
         finishRefresh()
       })
       .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Could not load events')
         setLoading(false)
         finishRefresh(err)
       })
@@ -71,7 +74,7 @@ export function Search() {
   }
 
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <header className="mb-5 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
@@ -109,6 +112,8 @@ export function Search() {
         <span className="text-xs text-muted">Coming up</span>
       </div>
 
+      {error && <p className="mb-4 text-sm text-[#a34c39]">{error}</p>}
+
       {loading && (
         <div className="mt-[11px] grid gap-2.5" aria-label="Loading events">
           <Skeleton />
@@ -117,7 +122,7 @@ export function Search() {
         </div>
       )}
 
-      {!loading && events.length === 0 && (
+      {!loading && !error && events.length === 0 && (
         <EmptyState
           icon={<SearchIcon />}
           message="No events found"
@@ -125,7 +130,7 @@ export function Search() {
         />
       )}
 
-      {!loading && events.length > 0 && (
+      {!loading && !error && events.length > 0 && (
         <ul className="grid gap-2.5">
           {events.map((event) => (
             <li key={event.id}>

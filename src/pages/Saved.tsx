@@ -44,15 +44,18 @@ export function Saved() {
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     getSavedEvents()
       .then((list) => {
         setEvents(list)
+        setError('')
         setLoading(false)
         finishRefresh()
       })
       .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Could not load saved events')
         setLoading(false)
         finishRefresh(err)
       })
@@ -65,7 +68,7 @@ export function Saved() {
   }
 
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pb-8">
       <div className="mb-6 flex items-center justify-between gap-3">
         <button
           type="button"
@@ -86,7 +89,9 @@ export function Saved() {
 
       {loading && <p className="text-sm text-muted">Loading...</p>}
 
-      {!loading && events.length === 0 && (
+      {error && <p className="mb-4 text-sm text-[#a34c39]">{error}</p>}
+
+      {!loading && !error && events.length === 0 && (
         <EmptyState
           icon={<BookmarkIcon />}
           message="No saved events yet"
@@ -96,7 +101,7 @@ export function Saved() {
         />
       )}
 
-      {!loading && events.length > 0 && (
+      {!loading && !error && events.length > 0 && (
         <ul className="grid gap-2.5">
           {events.map((event) => (
             <li key={event.id}>

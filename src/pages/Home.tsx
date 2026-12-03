@@ -3,7 +3,11 @@
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { EmptyState } from '../components/EmptyState'
 import { EventCard } from '../components/EventCard'
+import { RefreshButton } from '../components/RefreshButton'
+import { Skeleton } from '../components/Skeleton'
+import { usePageRefresh } from '../components/usePageRefresh'
 import { getEvents, type Event } from '../lib/api'
 import heroImage from '../assets/hero.png'
 
@@ -31,49 +35,49 @@ function heroMeta(event: Event) {
   return `${weekday} · ${event.time}`
 }
 
-/** Skeleton placeholders shown while events load. */
-function SkeletonCards() {
+/** Spark glyph for the empty events state. */
+function SparkIcon() {
   return (
-    <div className="mt-[11px] grid gap-2.5" aria-label="Loading events">
-      {[1, 2, 3].map((item) => (
-        <div
-          key={item}
-          className="flex items-center gap-3.5 rounded-[18px] border border-line bg-white p-3"
-        >
-          <span className="h-[82px] w-[76px] shrink-0 animate-pulse rounded-[10px] bg-[#eee8e4]" />
-          <span className="grid w-full gap-2">
-            <i className="block h-2.5 w-[35%] animate-pulse rounded-[10px] bg-[#eee8e4]" />
-            <i className="block h-3.5 w-[80%] animate-pulse rounded-[10px] bg-[#eee8e4]" />
-            <i className="block h-2.5 w-[60%] animate-pulse rounded-[10px] bg-[#eee8e4]" />
-          </span>
-        </div>
-      ))}
-    </div>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 3.5 13.8 9H19.5l-4.5 3.4 1.7 5.6L12 14.8 7.3 18l1.7-5.6L4.5 9h5.7L12 3.5Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }
 
 /** Loads upcoming events soonest first and lists them as cards. */
 export function Home() {
+  const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    getEvents().then((all) => {
-      const today = todayStamp()
-      const upcoming = all
-        .filter((event) => event.date >= today)
-        .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
-      setEvents(upcoming)
-      setLoading(false)
-    })
-  }, [])
+    getEvents()
+      .then((all) => {
+        const today = todayStamp()
+        const upcoming = all
+          .filter((event) => event.date >= today)
+          .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+        setEvents(upcoming)
+        setLoading(false)
+        finishRefresh()
+      })
+      .catch((err) => {
+        setLoading(false)
+        finishRefresh(err)
+      })
+  }, [refreshKey, finishRefresh])
 
   const featured = events[0] ?? null
 
   return (
     <main className="min-h-full bg-linear-to-b from-white to-[#fafafa]">
-      <header className="flex items-center justify-between px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-[18px]">
-        <div>
+      <header className="flex items-center justify-between gap-3 px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-[18px]">
+        <div className="min-w-0">
           <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
             {todayEyebrow()}
           </span>
@@ -81,13 +85,16 @@ export function Home() {
             What&apos;s happening
           </h1>
         </div>
-        <Link
-          to="/profile"
-          className="grid size-12 place-items-center rounded-full border border-[#d58b72] bg-linear-to-br from-[#cf6c49] to-[#913e28] text-xs font-bold text-white shadow-[0_7px_18px_rgba(110,52,34,0.2)]"
-          aria-label="Open profile"
-        >
-          MC
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <RefreshButton onClick={refresh} loading={refreshing} />
+          <Link
+            to="/profile"
+            className="grid size-12 place-items-center rounded-full border border-[#d58b72] bg-linear-to-br from-[#cf6c49] to-[#913e28] text-xs font-bold text-white shadow-[0_7px_18px_rgba(110,52,34,0.2)]"
+            aria-label="Open profile"
+          >
+            MC
+          </Link>
+        </div>
       </header>
 
       <div className="px-[22px] pb-8">
@@ -137,25 +144,20 @@ export function Home() {
             )}
           </div>
 
-          {loading && <SkeletonCards />}
+          {loading && (
+            <div className="mt-[11px] grid gap-2.5" aria-label="Loading events">
+              <Skeleton />
+              <Skeleton />
+              <Skeleton />
+            </div>
+          )}
 
           {!loading && events.length === 0 && (
-            <div className="flex min-h-[220px] flex-col items-center justify-center text-center text-[#b5b9c3]">
-              <span className="grid size-16 place-items-center rounded-[20px] border border-orange/35 bg-white text-orange-dark">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M12 3.5 13.8 9H19.5l-4.5 3.4 1.7 5.6L12 14.8 7.3 18l1.7-5.6L4.5 9h5.7L12 3.5Z"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              <h3 className="mt-3 mb-1 text-[17px] text-ink">Nothing here yet</h3>
-              <p className="max-w-[250px] text-[13px] leading-normal text-muted">
-                Check back soon for more campus events.
-              </p>
-            </div>
+            <EmptyState
+              icon={<SparkIcon />}
+              message="Nothing here yet"
+              description="Check back soon for more campus events."
+            />
           )}
 
           {!loading && events.length > 0 && (

@@ -2,7 +2,11 @@
  * Search tab: filter events by title, description, or location.
  */
 import { useEffect, useState } from 'react'
+import { EmptyState } from '../components/EmptyState'
 import { EventCard } from '../components/EventCard'
+import { RefreshButton } from '../components/RefreshButton'
+import { Skeleton } from '../components/Skeleton'
+import { usePageRefresh } from '../components/usePageRefresh'
 import { getEvents, searchEvents, type Event } from '../lib/api'
 
 /** Returns today's date as YYYY-MM-DD in local time. */
@@ -13,7 +17,7 @@ function todayStamp() {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-/** Magnifying-glass glyph for the search field. */
+/** Magnifying-glass glyph for the search field and empty state. */
 function SearchIcon() {
   return (
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -23,29 +27,9 @@ function SearchIcon() {
   )
 }
 
-/** Skeleton placeholders shown while search results load. */
-function SkeletonCards() {
-  return (
-    <div className="mt-[11px] grid gap-2.5" aria-label="Loading events">
-      {[1, 2, 3].map((item) => (
-        <div
-          key={item}
-          className="flex items-center gap-3.5 rounded-[18px] border border-line bg-white p-3"
-        >
-          <span className="h-[82px] w-[76px] shrink-0 animate-pulse rounded-[10px] bg-[#eee8e4]" />
-          <span className="grid w-full gap-2">
-            <i className="block h-2.5 w-[35%] animate-pulse rounded-[10px] bg-[#eee8e4]" />
-            <i className="block h-3.5 w-[80%] animate-pulse rounded-[10px] bg-[#eee8e4]" />
-            <i className="block h-2.5 w-[60%] animate-pulse rounded-[10px] bg-[#eee8e4]" />
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 /** Searches as the user types, or lists upcoming events when the query is empty. */
 export function Search() {
+  const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [query, setQuery] = useState('')
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
@@ -53,22 +37,31 @@ export function Search() {
   useEffect(() => {
     const trimmed = query.trim()
     const request = trimmed === '' ? getEvents() : searchEvents(query)
-    request.then((list) => {
-      const today = todayStamp()
-      const shown =
-        trimmed === '' ? list.filter((event) => event.date >= today) : list
-      setEvents(shown)
-      setLoading(false)
-    })
-  }, [query])
+    request
+      .then((list) => {
+        const today = todayStamp()
+        const shown =
+          trimmed === '' ? list.filter((event) => event.date >= today) : list
+        setEvents(shown)
+        setLoading(false)
+        finishRefresh()
+      })
+      .catch((err) => {
+        setLoading(false)
+        finishRefresh(err)
+      })
+  }, [query, refreshKey, finishRefresh])
 
   return (
     <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
-      <header className="mb-5">
-        <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
-          FIND YOUR NEXT THING
-        </span>
-        <h1 className="mt-0.5 text-[27px] font-extrabold tracking-[-0.045em] text-ink">Search</h1>
+      <header className="mb-5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
+            FIND YOUR NEXT THING
+          </span>
+          <h1 className="mt-0.5 text-[27px] font-extrabold tracking-[-0.045em] text-ink">Search</h1>
+        </div>
+        <RefreshButton onClick={refresh} loading={refreshing} />
       </header>
 
       <label className="flex items-center gap-2.5 rounded-2xl border border-orange/35 bg-white/90 px-[15px] py-3.5 shadow-[0_7px_20px_rgba(99,59,46,0.055)]">
@@ -94,18 +87,20 @@ export function Search() {
         <span className="text-xs text-muted">Coming up</span>
       </div>
 
-      {loading && <SkeletonCards />}
+      {loading && (
+        <div className="mt-[11px] grid gap-2.5" aria-label="Loading events">
+          <Skeleton />
+          <Skeleton />
+          <Skeleton />
+        </div>
+      )}
 
       {!loading && events.length === 0 && (
-        <div className="flex min-h-[220px] flex-col items-center justify-center text-center text-[#b5b9c3]">
-          <span className="grid size-16 place-items-center rounded-[20px] border border-orange/35 bg-white text-orange-dark">
-            <SearchIcon />
-          </span>
-          <h3 className="mt-3 mb-1 text-[17px] text-ink">No events found</h3>
-          <p className="max-w-[250px] text-[13px] leading-normal text-muted">
-            Try a different search.
-          </p>
-        </div>
+        <EmptyState
+          icon={<SearchIcon />}
+          message="No events found"
+          description="Try a different search."
+        />
       )}
 
       {!loading && events.length > 0 && (

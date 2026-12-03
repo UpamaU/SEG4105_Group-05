@@ -3,6 +3,8 @@
  */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { RefreshButton } from '../components/RefreshButton'
+import { usePageRefresh } from '../components/usePageRefresh'
 import { getMyTickets, getUserById, type Event, type Rsvp } from '../lib/api'
 
 /** Formats a check-in timestamp for the status badge. */
@@ -49,6 +51,7 @@ function BackIcon() {
 export function Ticket() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [ticket, setTicket] = useState<{ rsvp: Rsvp; event: Event } | null>(null)
   const [attendeeName, setAttendeeName] = useState('')
   const [resolvedId, setResolvedId] = useState<string | null>(null)
@@ -60,21 +63,25 @@ export function Ticket() {
   useEffect(() => {
     if (!id) return
 
-    getMyTickets().then(async (tickets) => {
-      const found = tickets.find((item) => item.rsvp.id === id)
-      if (!found) {
-        setNotFound(true)
-        setTicket(null)
+    getMyTickets()
+      .then(async (tickets) => {
+        const found = tickets.find((item) => item.rsvp.id === id)
+        if (!found) {
+          setNotFound(true)
+          setTicket(null)
+          setResolvedId(id)
+          finishRefresh()
+          return
+        }
+        const user = await getUserById(found.rsvp.userId)
+        setTicket(found)
+        setAttendeeName(user?.name ?? '')
+        setNotFound(false)
         setResolvedId(id)
-        return
-      }
-      const user = await getUserById(found.rsvp.userId)
-      setTicket(found)
-      setAttendeeName(user?.name ?? '')
-      setNotFound(false)
-      setResolvedId(id)
-    })
-  }, [id])
+        finishRefresh()
+      })
+      .catch((err) => finishRefresh(err))
+  }, [id, refreshKey, finishRefresh])
 
   if (showNotFound) {
     return (
@@ -99,13 +106,16 @@ export function Ticket() {
 
   return (
     <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
-      <button
-        type="button"
-        className="mb-6 flex items-center gap-1.5 text-sm font-bold text-ink"
-        onClick={() => navigate(-1)}
-      >
-        <BackIcon /> Back
-      </button>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          className="flex items-center gap-1.5 text-sm font-bold text-ink"
+          onClick={() => navigate(-1)}
+        >
+          <BackIcon /> Back
+        </button>
+        <RefreshButton onClick={refresh} loading={refreshing} />
+      </div>
 
       <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
         YOUR TICKET

@@ -3,6 +3,8 @@
  */
 import { useEffect, useState } from 'react'
 import { EventCard } from '../components/EventCard'
+import { RefreshButton } from '../components/RefreshButton'
+import { usePageRefresh } from '../components/usePageRefresh'
 import { getEvents, getEventsByDate, type Event } from '../lib/api'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -72,6 +74,7 @@ function SkeletonCards() {
 export function Calendar() {
   const today = todayStamp()
   const now = new Date()
+  const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [view, setView] = useState<'month' | 'list'>('month')
   const [viewYear, setViewYear] = useState(now.getFullYear())
   const [viewMonth, setViewMonth] = useState(now.getMonth())
@@ -82,21 +85,22 @@ export function Calendar() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    getEvents().then((list) => {
-      const upcoming = list
-        .filter((event) => event.date >= today)
-        .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
-      setAllEvents(upcoming)
-      setEventDates(new Set(list.map((event) => event.date)))
-    })
-  }, [today])
-
-  useEffect(() => {
-    getEventsByDate(selected).then((list) => {
-      setDayEvents(list)
-      setLoading(false)
-    })
-  }, [selected])
+    Promise.all([getEvents(), getEventsByDate(selected)])
+      .then(([list, dayList]) => {
+        const upcoming = list
+          .filter((event) => event.date >= today)
+          .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+        setAllEvents(upcoming)
+        setEventDates(new Set(list.map((event) => event.date)))
+        setDayEvents(dayList)
+        setLoading(false)
+        finishRefresh()
+      })
+      .catch((err) => {
+        setLoading(false)
+        finishRefresh(err)
+      })
+  }, [today, selected, refreshKey, finishRefresh])
 
   /** Moves the grid one month backward. */
   function prevMonth() {
@@ -133,13 +137,16 @@ export function Calendar() {
 
   return (
     <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
-      <header className="mb-5">
-        <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
-          YOUR MONTH AT A GLANCE
-        </span>
-        <h1 className="mt-0.5 text-[27px] font-extrabold tracking-[-0.045em] text-ink">
-          {MONTHS[viewMonth]} {viewYear}
-        </h1>
+      <header className="mb-5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
+            YOUR MONTH AT A GLANCE
+          </span>
+          <h1 className="mt-0.5 text-[27px] font-extrabold tracking-[-0.045em] text-ink">
+            {MONTHS[viewMonth]} {viewYear}
+          </h1>
+        </div>
+        <RefreshButton onClick={refresh} loading={refreshing} />
       </header>
 
       <div className="mb-5 grid grid-cols-2 gap-0.5 rounded-[13px] border border-orange/25 bg-[#efefec] p-0.5">

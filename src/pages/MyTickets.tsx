@@ -3,6 +3,8 @@
  */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { RefreshButton } from '../components/RefreshButton'
+import { usePageRefresh } from '../components/usePageRefresh'
 import { getMyTickets, type Event, type Rsvp } from '../lib/api'
 
 /** Returns today's date as YYYY-MM-DD in local time. */
@@ -65,16 +67,23 @@ function TicketIcon() {
 /** Loads tickets and shows small cards that open the ticket page. */
 export function MyTickets() {
   const navigate = useNavigate()
+  const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [tickets, setTickets] = useState<{ rsvp: Rsvp; event: Event }[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming')
 
   useEffect(() => {
-    getMyTickets().then((list) => {
-      setTickets(list)
-      setLoading(false)
-    })
-  }, [])
+    getMyTickets()
+      .then((list) => {
+        setTickets(list)
+        setLoading(false)
+        finishRefresh()
+      })
+      .catch((err) => {
+        setLoading(false)
+        finishRefresh(err)
+      })
+  }, [refreshKey, finishRefresh])
 
   const today = todayStamp()
   const visible = tickets.filter(({ event }) =>
@@ -83,13 +92,16 @@ export function MyTickets() {
 
   return (
     <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
-      <button
-        type="button"
-        className="mb-6 flex items-center gap-1.5 text-sm font-bold text-ink"
-        onClick={() => navigate(-1)}
-      >
-        <BackIcon /> Back
-      </button>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          className="flex items-center gap-1.5 text-sm font-bold text-ink"
+          onClick={() => navigate(-1)}
+        >
+          <BackIcon /> Back
+        </button>
+        <RefreshButton onClick={refresh} loading={refreshing} />
+      </div>
 
       <header className="mb-5">
         <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">

@@ -3,6 +3,8 @@
  */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { RefreshButton } from '../components/RefreshButton'
+import { usePageRefresh } from '../components/usePageRefresh'
 import { useRole } from '../context/useRole'
 import { getMyTickets, getUserForRole, type User } from '../lib/api'
 
@@ -58,6 +60,7 @@ function ChevronIcon() {
 export function Profile() {
   const { role, setRole } = useRole()
   const navigate = useNavigate()
+  const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [loadedUser, setLoadedUser] = useState<User | null>(null)
   const [loadedTicketCount, setLoadedTicketCount] = useState(0)
   const user = role ? loadedUser : null
@@ -65,13 +68,17 @@ export function Profile() {
 
   useEffect(() => {
     if (!role) return
-    getUserForRole(role).then(setLoadedUser)
-  }, [role])
 
-  useEffect(() => {
-    if (role !== 'student') return
-    getMyTickets().then((list) => setLoadedTicketCount(list.length))
-  }, [role])
+    const userPromise = getUserForRole(role).then(setLoadedUser)
+    const ticketsPromise =
+      role === 'student'
+        ? getMyTickets().then((list) => setLoadedTicketCount(list.length))
+        : Promise.resolve()
+
+    Promise.all([userPromise, ticketsPromise])
+      .then(() => finishRefresh())
+      .catch((err) => finishRefresh(err))
+  }, [role, refreshKey, finishRefresh])
 
   /** Clears the role and returns to role select. */
   function switchRole() {
@@ -81,11 +88,14 @@ export function Profile() {
 
   return (
     <main className="flex min-h-full flex-col bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
-      <header className="mb-5">
-        <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
-          YOUR SPACE
-        </span>
-        <h1 className="mt-0.5 text-[27px] font-extrabold tracking-[-0.045em] text-ink">Profile</h1>
+      <header className="mb-5 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
+            YOUR SPACE
+          </span>
+          <h1 className="mt-0.5 text-[27px] font-extrabold tracking-[-0.045em] text-ink">Profile</h1>
+        </div>
+        <RefreshButton onClick={refresh} loading={refreshing} />
       </header>
 
       {user && (

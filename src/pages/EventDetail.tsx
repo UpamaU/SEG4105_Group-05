@@ -4,6 +4,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/Button'
+import { RefreshButton } from '../components/RefreshButton'
+import { usePageRefresh } from '../components/usePageRefresh'
 import {
   getEventById,
   getMyTickets,
@@ -93,6 +95,7 @@ function InfoRow({
 export function EventDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [event, setEvent] = useState<Event | null>(null)
   const [clubName, setClubName] = useState('')
   const [spotsLeft, setSpotsLeft] = useState(0)
@@ -109,12 +112,13 @@ export function EventDetail() {
   useEffect(() => {
     if (!id) return
 
-    Promise.all([getEventById(id), getMyTickets(), getSpotsLeft(id).catch(() => 0)]).then(
-      async ([found, tickets, spots]) => {
+    Promise.all([getEventById(id), getMyTickets(), getSpotsLeft(id).catch(() => 0)])
+      .then(async ([found, tickets, spots]) => {
         if (!found) {
           setNotFound(true)
           setEvent(null)
           setResolvedId(id)
+          finishRefresh()
           return
         }
         const club = await getUserById(found.clubId)
@@ -125,9 +129,10 @@ export function EventDetail() {
         setTicketId(mine?.rsvp.id ?? null)
         setNotFound(false)
         setResolvedId(id)
-      },
-    )
-  }, [id])
+        finishRefresh()
+      })
+      .catch((err) => finishRefresh(err))
+  }, [id, refreshKey, finishRefresh])
 
   /** RSVPs the current student and then offers a ticket link. */
   async function handleRegister() {
@@ -173,13 +178,16 @@ export function EventDetail() {
   return (
     <main className="relative min-h-full bg-linear-to-b from-white to-[#fafafa] pb-28">
       <div className="relative h-[calc(270px+max(env(safe-area-inset-top),0px))] overflow-hidden bg-linear-to-br from-[#cf6b48] to-[#8e3c27] px-[22px] pt-[max(env(safe-area-inset-top),0.5rem)] pb-6 text-white">
-        <button
-          type="button"
-          className="relative z-2 flex items-center gap-1.5 text-sm font-bold"
-          onClick={() => navigate(-1)}
-        >
-          <BackIcon /> Back
-        </button>
+        <div className="relative z-2 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            className="flex items-center gap-1.5 text-sm font-bold"
+            onClick={() => navigate(-1)}
+          >
+            <BackIcon /> Back
+          </button>
+          <RefreshButton onClick={refresh} loading={refreshing} />
+        </div>
         <span
           className="absolute -top-[55px] -right-[45px] size-[230px] rounded-full border border-white/30"
           aria-hidden="true"

@@ -3,8 +3,6 @@
 ## Documentation
 
 The following documents describe the campus events application.
-Note: the Components and Architecture docs describe the full Phase 1 design (QR tickets,
-notifications). The MVP we built is smaller: no login, no QR, no notifications, no analytics.
 
 - [Software Components](docs/COMPONENTS.md)
 - [System Architecture](docs/ARCHITECTURE.md)

@@ -3,8 +3,8 @@
 ## Overview
 
 The campus events application centralizes event discovery, RSVPs,
-QR ticketing, check-in, notifications, and attendance tracking for
-students and club organizers.
+ticketing, check-in, and attendance tracking for students and club
+organizers.
 
 This document defines the component responsibilities, directory
 organization, dependencies, and external interfaces for the system.
@@ -16,69 +16,60 @@ relative to the repository root.
 
 | Component / Module | Directory / File Path | Primary Responsibility | Key Dependencies |
 | :--- | :--- | :--- | :--- |
-| Student interface | mobile/src/student/ | Display events, submit RSVPs, show QR tickets, and display reminders | Authentication, event management, registration, notifications |
-| Organizer interface | mobile/src/organizer/ | Provide event creation, QR scanning, attendance reports, and analytics | Authentication, event management, check-in, reporting |
-| Mobile API client | mobile/src/api/ | Send backend requests and handle responses and connection errors | HTTPS connectivity, backend API |
-| Authentication and authorization | backend/src/auth/ | Support account creation and login, and enforce access permissions | Account data, authentication mechanism, data access |
-| Event management | backend/src/events/ | Validate, create, retrieve, and update club events | Organizer authorization, data access |
-| RSVP and ticketing | backend/src/registrations/ | Record RSVPs and associate registrations with QR tickets | Authentication, event records, QR generation, data access |
-| QR scanner interface | mobile/src/scanner/ | Capture and decode tickets using the device camera | Camera permissions, QR scanning library, mobile API client |
-| Check-in service | backend/src/checkin/ | Validate tickets, prevent duplicate check-ins, and record attendance | Authorization, event and registration records, data access |
-| Notifications and reminders | backend/src/notifications/ | Deliver relevant event updates and reminders | Event and registration records, notification delivery service |
-| Attendance reporting | backend/src/reports/ | Produce attendance summaries and analytics for authorized organizers | Authorization, event records, registration and attendance data |
-| Data access | backend/src/data/ | Read and write accounts, events, registrations, and attendance records | Secure cloud database |
-| Database definitions | database/ | Define data structures, relationships, and schema changes | Database management system |
+| Student pages | src/pages/ (Home, Search, Calendar, EventDetail, MyTickets, Ticket, Saved) | Display events, submit RSVPs, and show tickets | API layer, shared components |
+| Organizer pages | src/pages/ (CreateEvent, EditEvent, MyEvents, Attendees, ScanTicket) | Provide event creation, ticket check-in, and attendee lists | API layer, shared components |
+| Shared components | src/components/ | Reusable UI such as buttons, event cards, filters, and role guards | React, Tailwind CSS |
+| Role selection | src/context/, src/lib/currentUser.ts | Store the chosen role (student or club) and supply the current user | React context |
+| API layer | src/lib/api.ts | Validate input, enforce role rules, and read and write data | Supabase client |
+| Supabase client | src/lib/supabaseClient.ts | Connect the app to the Supabase database | Supabase URL and anon key |
+| RSVP and check-in logic | sql/03_rsvp.sql, sql/04_checkin.sql | Record RSVPs, prevent duplicates and overbooking, and record check-ins | Database tables |
+| Attendance reporting | sql/05_attendance_report.sql | Produce attendance summaries per event | Events, RSVP and check-in data |
+| Database definitions | sql/01_schema.sql, sql/02_seed.sql | Define tables and relationships, and load demo data | PostgreSQL (Supabase) |
 
-These components represent logical responsibilities. Multiple components
-may share an application process; the structure does not require
-independently deployed microservices.
+These components represent logical responsibilities. They run together
+in the browser and the Supabase database; the structure does not require
+independently deployed services.
 
 ## 2. External Interfaces & APIs
 
 ### Input Interfaces
 
-- Account creation and login information from students and organizers.
-- Requests to browse events and retrieve event details.
+- Role choice (student or club) on the role selection screen.
+- Requests to browse, search, and filter events and retrieve event details.
 - Student RSVP submissions and ticket retrieval requests.
-- Organizer submissions to create or update events.
-- QR ticket data captured through the organizer's camera.
-- Organizer requests for attendance reports and analytics.
-- Scheduled reminder triggers and event update triggers.
+- Organizer submissions to create, update, or delete events.
+- Ticket codes entered by the organizer on the Scan Ticket page.
+- Organizer requests for attendee lists and attendance reports.
 
-The mobile client uses an HTTPS API to communicate with backend
-services for authentication, events, registration, ticket validation,
-and reporting.
+The web app communicates with Supabase over HTTPS through the Supabase
+client.
 
 ### Output Interfaces
 
-- Event listings and event details displayed in the mobile application.
-- Registration confirmations and QR tickets.
+- Event listings and event details displayed in the app.
+- Registration confirmations and tickets with a ticket code.
 - Check-in success messages or rejection explanations.
-- Event update notifications and reminders.
-- Attendance reports and analytics.
-- Database writes for accounts, events, registrations, and attendance.
-- Operational error messages and logs that avoid exposing sensitive data.
+- Attendee lists and attendance reports.
+- Database writes for events, registrations, and attendance.
+- Error messages that avoid exposing sensitive data.
 
 ### External Dependencies
 
 The system requires:
-- A cross-platform mobile framework supporting iOS and Android.
-- Cloud hosting for backend services.
-- A secure database.
-- QR generation and scanning libraries.
-- Device camera access.
-- A notification delivery mechanism.
+- A web browser on the student's or organizer's phone or computer.
+- A Supabase project (PostgreSQL database).
 
 ## 3. Scope Boundaries
 
 Included:
-- Student event discovery, RSVPs, QR tickets, and reminders.
-- Organizer event creation, check-in, reports, and analytics.
-- Secure account creation and login.
-- A cloud backend and database.
-- Cross-platform mobile access.
+- Student event discovery, RSVPs, and tickets with ticket codes.
+- Organizer event creation, check-in by ticket code, and attendee lists.
+- A role choice screen (no login).
+- A cloud database with demo data.
+- Mobile-first web access.
 
 Excluded:
 - Payments and ticket sales.
 - Chat and social networking features.
 - Integration with the university's official systems.
+- Login and account creation, and analytics.

@@ -42,9 +42,8 @@ management, UX design, development, and DevOps/security.
 
 - Project management coordinates scope, planning, and acceptance.
 - UX design coordinates research, wireframes, and design approval.
-- Development covers student features, organizer tools, and QR ticketing.
-- DevOps/security covers backend infrastructure, databases, login,
-  and security requirements.
+- Development covers student features, organizer tools, and ticketing.
+- DevOps/security covers the database, backend setup, and security requirements.
 - All team members contribute to testing and test reporting.
 - Development and DevOps/security contribute to deployment and handover.
 
@@ -114,7 +113,7 @@ For documentation changes, completion requires:
 Unit-test areas include:
 - Event input validation.
 - RSVP validation and duplicate registration handling.
-- QR ticket validation.
+- Ticket code validation.
 - Duplicate check-in prevention.
 - Attendance summary calculations.
 
@@ -127,24 +126,21 @@ Phase 1 does not specify a numerical code coverage target.
 ### Integration and System Testing
 
 End-to-end scenarios include:
-- Create an account and log in.
+- Choose a role (student or club) on the role screen.
 - Create an event as an organizer and discover it as a student.
-- RSVP and retrieve a QR ticket.
-- Scan a valid ticket and verify the attendance report updates.
+- RSVP and retrieve a ticket.
+- Enter a valid ticket code and verify the attendance report updates.
 - Reject an invalid or previously used ticket.
-- Deliver relevant event updates and reminders.
 - Reject unauthorized organizer operations.
 
-Test principal user journeys on both iOS and Android.
-Include camera permissions, notification permissions, invalid input,
-and network failure behavior.
+Test principal user journeys on phone-sized screens in the browser.\nInclude invalid input and network failure behavior.
 
 ### Performance Testing
 
 Evaluate the Phase 1 targets:
 - 300 concurrent users.
 - Application loading below 3 seconds.
-- Check-in below 5 seconds on at least 95% of scans.
+- Check-in below 5 seconds on at least 95% of attempts.
 
 Record the test environment, devices, workload, sample sizes,
 and measured results.
@@ -160,7 +156,7 @@ Acceptance criteria:
 
 ### Security and Privacy
 
-Security checks cover authentication, organizer authorization,
+Security checks cover organizer role checks,
 restricted data access, and protection of account and attendance data.
 
 Keep secrets out of version control and use synthetic test data

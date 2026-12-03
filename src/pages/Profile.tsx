@@ -113,6 +113,21 @@ function ChevronIcon() {
   )
 }
 
+/** Gear glyph for the Settings row. */
+function SettingsIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M12 3.5v2.2M12 18.3V20.5M4.9 6.5l1.6 1.6M17.5 16l1.6 1.6M3.5 12h2.2M18.3 12H20.5M4.9 17.5l1.6-1.6M17.5 8l1.6-1.6"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 /** Renders a circular club logo or initials fallback. */
 function ClubLogo({ club, size = 'lg' }: { club: ClubProfile; size?: 'lg' | 'md' }) {
   const dim = size === 'lg' ? 'size-[72px] text-[20px]' : 'size-[62px] text-[19px]'
@@ -340,9 +355,20 @@ export function Profile() {
         </p>
       </section>
 
+      <Link
+        to="/settings"
+        className="mt-[18px] grid w-full grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-[15px] border border-orange/35 bg-white/90 p-[13px] text-left text-[11px] font-bold text-ink shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
+      >
+        <span className="grid size-[34px] place-items-center rounded-[10px] border border-orange/35 bg-white text-orange-dark">
+          <SettingsIcon />
+        </span>
+        <span>Settings</span>
+        <ChevronIcon />
+      </Link>
+
       <button
         type="button"
-        className="mt-auto grid w-full grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-[15px] border border-orange/35 bg-white/90 p-[13px] text-left text-[11px] font-bold text-ink shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
+        className="mt-2.5 grid w-full grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-[15px] border border-orange/35 bg-white/90 p-[13px] text-left text-[11px] font-bold text-ink shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
         onClick={switchRole}
       >
         <span className="grid size-[34px] place-items-center rounded-[10px] border border-orange/35 bg-white text-orange-dark">

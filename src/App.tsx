@@ -13,7 +13,9 @@ import { CreateEvent } from './pages/CreateEvent'
 import { EditClubProfile } from './pages/EditClubProfile'
 import { EditEvent } from './pages/EditEvent'
 import { EventDetail } from './pages/EventDetail'
+import { Help } from './pages/Help'
 import { Home } from './pages/Home'
+import { Legal } from './pages/Legal'
 import { MyEvents } from './pages/MyEvents'
 import { MyTickets } from './pages/MyTickets'
 import { Profile } from './pages/Profile'
@@ -21,6 +23,7 @@ import { RoleSelect } from './pages/RoleSelect'
 import { Saved } from './pages/Saved'
 import { ScanTicket } from './pages/ScanTicket'
 import { Search } from './pages/Search'
+import { Settings } from './pages/Settings'
 import { Splash } from './pages/Splash'
 import { Ticket } from './pages/Ticket'
 
@@ -95,6 +98,9 @@ export default function App() {
                   </RequireRole>
                 }
               />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/help" element={<Help />} />
+              <Route path="/legal" element={<Legal />} />
               <Route path="/club/:id" element={<ClubPage />} />
               <Route
                 path="/create-event"

@@ -1,21 +1,23 @@
 # Dynamic Analysis Report
 
-## 1. Runtime behaviour (done)
+## 1. Runtime behaviour
 The API test suite (`docs/TEST_REPORT.md`, 16 of 16 passed) exercises the running code against the live Supabase database, including duplicate RSVP, full events, check-in rules and cascade delete.
 
-## 2. Performance (to do: Lighthouse)
-Phase 1 targets: app loads in under 3 seconds, 300 concurrent users.
+## 2. Performance and quality (Lighthouse)
+Tool: Google Lighthouse in Chrome DevTools, run on 3 Dec 2026 against the production build (`npm run build`, `npm run preview`) at `/role`.
 
-How to record it:
-1. `npm run build` then `npm run preview`.
-2. Open http://localhost:4173/role in Chrome, DevTools, Lighthouse tab, Mobile, Performance + Accessibility + Best practices, Analyze.
-3. Save the report as `docs/lighthouse.html` and fill in the table.
+| Category | Score (out of 100) |
+|---|---|
+| Performance | 92 |
+| Accessibility | 100 |
+| Best Practices | 100 |
+| SEO | 82 |
 
-| Metric | Target | Result |
-|---|---|---|
-| Performance score | | |
-| First Contentful Paint | under 3 s | |
-| Largest Contentful Paint | under 3 s | |
-| Accessibility score | | |
+Performance (92) is in Lighthouse's green band (90 to 100), which supports the Phase 1 target of the app loading in under 3 seconds. Lighthouse values are estimates and vary between runs.
 
-The 300-concurrent-user target is not load tested; state it as a known limitation in the report.
+SEO is lowest at 82. This is acceptable for a mobile app prototype that isn't meant to be found by search engines.
+
+Add the Lighthouse screenshot here (for example `docs/lighthouse.png`) when assembling the final report.
+
+## 3. Known limitation
+The 300-concurrent-user target was not load tested.

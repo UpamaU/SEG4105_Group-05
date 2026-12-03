@@ -8,6 +8,7 @@ components, architecture, and development methodology.
 - [Software Components](docs/COMPONENTS.md)
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Development Methodology](docs/METHODOLOGY.md)
+- [Database Requirements](docs/DATABASE_REQUIREMENTS.md)
 
 
 ## Getting Started

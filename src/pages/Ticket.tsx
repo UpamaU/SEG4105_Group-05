@@ -3,9 +3,18 @@
  */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Button } from '../components/Button'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RefreshButton } from '../components/RefreshButton'
 import { usePageRefresh } from '../components/usePageRefresh'
-import { getMyTickets, getUserById, type Event, type Rsvp } from '../lib/api'
+import { useToast } from '../components/useToast'
+import {
+  cancelRegistration,
+  getMyTickets,
+  getUserById,
+  type Event,
+  type Rsvp,
+} from '../lib/api'
 
 /** Formats a check-in timestamp for the status badge. */
 function formatCheckIn(iso: string) {
@@ -51,11 +60,14 @@ function BackIcon() {
 export function Ticket() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [ticket, setTicket] = useState<{ rsvp: Rsvp; event: Event } | null>(null)
   const [attendeeName, setAttendeeName] = useState('')
   const [resolvedId, setResolvedId] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const missingId = !id
   const loading = Boolean(id) && resolvedId !== id
   const showNotFound = missingId || (resolvedId === id && (notFound || !ticket))
@@ -83,6 +95,22 @@ export function Ticket() {
       .catch((err) => finishRefresh(err))
   }, [id, refreshKey, finishRefresh])
 
+  /** Cancels this ticket after confirm, then returns to My tickets. */
+  async function handleCancelRegistration() {
+    if (!ticket) return
+    setCancelling(true)
+    try {
+      await cancelRegistration(ticket.rsvp.id)
+      setConfirmCancel(false)
+      showToast('Registration cancelled')
+      navigate('/tickets')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not cancel', 'error')
+    } finally {
+      setCancelling(false)
+    }
+  }
+
   if (showNotFound) {
     return (
       <main className="p-[22px]">
@@ -103,9 +131,10 @@ export function Ticket() {
   }
 
   const { rsvp, event } = ticket
+  const isValid = !rsvp.checkedIn
 
   return (
-    <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
+    <main className="relative min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
       <div className="mb-6 flex items-center justify-between gap-3">
         <button
           type="button"
@@ -134,7 +163,7 @@ export function Ticket() {
             </span>
           ) : (
             <span className="rounded-full bg-[#f6dfd7] px-2 py-1 tracking-normal text-[#7e3524] normal-case">
-              Confirmed
+              Valid
             </span>
           )}
         </div>
@@ -169,6 +198,29 @@ export function Ticket() {
           {rsvp.ticketCode}
         </span>
       </article>
+
+      {isValid && (
+        <Button
+          variant="danger"
+          className="mt-3.5"
+          disabled={cancelling}
+          onClick={() => setConfirmCancel(true)}
+        >
+          Cancel registration
+        </Button>
+      )}
+
+      <ConfirmDialog
+        open={confirmCancel}
+        title="Cancel your registration?"
+        message="Your spot will be released and this ticket will no longer be valid."
+        confirmLabel="Yes, cancel registration"
+        cancelLabel="Go back"
+        destructive
+        busy={cancelling}
+        onConfirm={handleCancelRegistration}
+        onCancel={() => setConfirmCancel(false)}
+      />
     </main>
   )
 }

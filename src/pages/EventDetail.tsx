@@ -4,9 +4,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/Button'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RefreshButton } from '../components/RefreshButton'
 import { usePageRefresh } from '../components/usePageRefresh'
+import { useToast } from '../components/useToast'
 import {
+  cancelRegistration,
   getEventById,
   getMyTickets,
   getSpotsLeft,
@@ -95,14 +98,18 @@ function InfoRow({
 export function EventDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [event, setEvent] = useState<Event | null>(null)
   const [clubName, setClubName] = useState('')
   const [spotsLeft, setSpotsLeft] = useState(0)
   const [ticketId, setTicketId] = useState<string | null>(null)
+  const [checkedIn, setCheckedIn] = useState(false)
   const [resolvedId, setResolvedId] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [registering, setRegistering] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
   const missingId = !id
@@ -127,6 +134,7 @@ export function EventDetail() {
         setClubName(club?.name ?? '')
         setSpotsLeft(spots)
         setTicketId(mine?.rsvp.id ?? null)
+        setCheckedIn(mine?.rsvp.checkedIn ?? false)
         setNotFound(false)
         setResolvedId(id)
         finishRefresh()
@@ -144,12 +152,34 @@ export function EventDetail() {
       const rsvp = await registerForEvent(event.id)
       const spots = await getSpotsLeft(event.id)
       setTicketId(rsvp.id)
+      setCheckedIn(false)
       setSpotsLeft(spots)
       setSuccess('You are registered.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not register')
     } finally {
       setRegistering(false)
+    }
+  }
+
+  /** Cancels the student's RSVP after confirm and refreshes spots. */
+  async function handleCancelRegistration() {
+    if (!event || !ticketId) return
+    setCancelling(true)
+    try {
+      await cancelRegistration(ticketId)
+      const spots = await getSpotsLeft(event.id)
+      setTicketId(null)
+      setCheckedIn(false)
+      setSpotsLeft(spots)
+      setSuccess('')
+      setError('')
+      setConfirmCancel(false)
+      showToast('Registration cancelled')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not cancel', 'error')
+    } finally {
+      setCancelling(false)
     }
   }
 
@@ -174,6 +204,7 @@ export function EventDetail() {
 
   const isFull = spotsLeft <= 0
   const showViewTicket = ticketId !== null
+  const canCancel = ticketId !== null && !checkedIn
 
   return (
     <main className="relative min-h-full bg-linear-to-b from-white to-[#fafafa] pb-28">
@@ -265,6 +296,17 @@ export function EventDetail() {
 
         {success && <p className="mt-4 text-sm font-semibold text-[#397350]">{success}</p>}
         {error && <p className="mt-4 text-sm font-semibold text-[#a34c39]">{error}</p>}
+
+        {canCancel && (
+          <Button
+            variant="danger"
+            className="mt-[22px]"
+            disabled={cancelling}
+            onClick={() => setConfirmCancel(true)}
+          >
+            Cancel registration
+          </Button>
+        )}
       </div>
 
       <div className="sticky bottom-0 z-10 mt-6 flex items-center justify-between border-t border-orange/30 bg-[rgba(250,250,248,0.95)] px-[18px] py-3 backdrop-blur-md">
@@ -291,6 +333,18 @@ export function EventDetail() {
           </Button>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmCancel}
+        title="Cancel your registration?"
+        message="Your spot will be released and this ticket will no longer be valid."
+        confirmLabel="Yes, cancel registration"
+        cancelLabel="Go back"
+        destructive
+        busy={cancelling}
+        onConfirm={handleCancelRegistration}
+        onCancel={() => setConfirmCancel(false)}
+      />
     </main>
   )
 }

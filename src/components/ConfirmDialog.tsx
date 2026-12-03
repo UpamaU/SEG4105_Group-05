@@ -10,6 +10,7 @@ type ConfirmDialogProps = {
   confirmLabel?: string
   cancelLabel?: string
   destructive?: boolean
+  busy?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   destructive = false,
+  busy = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -31,7 +33,7 @@ export function ConfirmDialog({
     <div
       role="presentation"
       className="absolute inset-0 z-60 grid place-items-end bg-[rgba(32,29,27,0.52)] p-[18px] backdrop-blur-[4px]"
-      onClick={onCancel}
+      onClick={busy ? undefined : onCancel}
     >
       <div
         role="dialog"
@@ -48,16 +50,12 @@ export function ConfirmDialog({
         </p>
         <Button
           variant={destructive ? 'danger' : 'primary'}
-          className={
-            destructive
-              ? 'border-transparent bg-[#a34c39] text-white shadow-none'
-              : undefined
-          }
+          disabled={busy}
           onClick={onConfirm}
         >
           {confirmLabel}
         </Button>
-        <Button variant="ghost" className="mt-1.5" onClick={onCancel}>
+        <Button variant="ghost" className="mt-1.5" disabled={busy} onClick={onCancel}>
           {cancelLabel}
         </Button>
       </div>

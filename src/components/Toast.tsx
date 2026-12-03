@@ -67,7 +67,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         >
           <span
             className={`grid size-6 shrink-0 place-items-center rounded-full ${
-              isError ? 'bg-[#a34c39]' : 'bg-orange'
+              isError ? 'bg-danger' : 'bg-orange'
             }`}
           >
             {isError ? <ErrorIcon /> : <CheckIcon />}

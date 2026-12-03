@@ -125,3 +125,21 @@ export async function checkInTicket(code: string): Promise<Rsvp> {
   rsvp.checkedInAt = new Date().toISOString()
   return rsvp
 }
+
+/** Removes the current student's RSVP, freeing a spot. Checked-in tickets stay. */
+export async function cancelRegistration(rsvpId: string): Promise<void> {
+  const index = rsvps.findIndex((rsvp) => rsvp.id === rsvpId)
+  if (index === -1) {
+    throw new Error('RSVP not found')
+  }
+
+  const rsvp = rsvps[index]
+  if (rsvp.userId !== studentUser.id) {
+    throw new Error('RSVP does not belong to the current student')
+  }
+  if (rsvp.checkedIn) {
+    throw new Error('Checked-in tickets cannot be cancelled')
+  }
+
+  rsvps.splice(index, 1)
+}

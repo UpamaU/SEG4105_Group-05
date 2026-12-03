@@ -2,10 +2,9 @@
  * Club-only page for editing an owned event with the shared EventForm.
  */
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { EventForm } from '../components/EventForm'
 import { useToast } from '../components/useToast'
-import { useRole } from '../context/useRole'
 import {
   getClubForCurrentUser,
   getEventById,
@@ -17,7 +16,6 @@ import {
 /** Loads one owned event and saves edits back through the API. */
 export function EditEvent() {
   const { id } = useParams()
-  const { role } = useRole()
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [event, setEvent] = useState<Event | null>(null)
@@ -28,7 +26,7 @@ export function EditEvent() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (role !== 'club' || !id) return
+    if (!id) return
 
     let cancelled = false
     Promise.all([getEventById(id), getClubForCurrentUser()])
@@ -57,11 +55,7 @@ export function EditEvent() {
     return () => {
       cancelled = true
     }
-  }, [id, role])
-
-  if (role !== 'club') {
-    return <Navigate to="/home" replace />
-  }
+  }, [id])
 
   /** Saves edits, toasts success, and returns to My Events. */
   async function handleSubmit(data: CreateEventInput) {
@@ -69,7 +63,7 @@ export function EditEvent() {
     setApiError('')
     setSaving(true)
     try {
-      await updateEvent(event.id, data, role)
+      await updateEvent(event.id, data)
       showToast('Event updated')
       navigate('/my-events')
     } catch (err) {

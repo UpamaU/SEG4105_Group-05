@@ -3,8 +3,10 @@
  */
 import { useEffect, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useRole } from '../context/useRole'
 import { getSpotsLeft, isEventSaved, toggleSavedEvent, type Event } from '../lib/api'
 import { CategoryTag } from './CategoryTag'
+import { RegisteredCheck } from './RegisteredCheck'
 import { useToast } from './useToast'
 
 /** Formats YYYY-MM-DD into a compact cover label like DEC 04. */
@@ -35,30 +37,39 @@ function BookmarkIcon({ saved }: { saved: boolean }) {
 export function EventCard({
   event,
   onSavedChange,
+  registered = false,
 }: {
   event: Event
   onSavedChange?: (saved: boolean) => void
+  /** When true, shows a small Registered tag next to the category. */
+  registered?: boolean
 }) {
+  const { role } = useRole()
   const { showToast } = useToast()
   const [spotsLeft, setSpotsLeft] = useState<number | null>(null)
   const [saved, setSaved] = useState(false)
   const [toggling, setToggling] = useState(false)
+  const isStudent = role === 'student'
+  const showRegistered = isStudent && registered
 
   useEffect(() => {
     getSpotsLeft(event.id).then(setSpotsLeft)
   }, [event.id])
 
   useEffect(() => {
+    if (!isStudent) {
+      return
+    }
     isEventSaved(event.id)
       .then(setSaved)
       .catch(() => setSaved(false))
-  }, [event.id])
+  }, [event.id, isStudent])
 
   /** Toggles the bookmark without navigating to the event. */
   async function handleToggle(e: MouseEvent<HTMLButtonElement>) {
     e.preventDefault()
     e.stopPropagation()
-    if (toggling) return
+    if (toggling || !isStudent) return
     setToggling(true)
     try {
       const next = await toggleSavedEvent(event.id)
@@ -76,7 +87,9 @@ export function EventCard({
     <article className="relative">
       <Link
         to={`/event/${event.id}`}
-        className="flex items-center gap-3.5 rounded-[18px] border border-orange/35 bg-white/90 p-3 shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
+        className={`flex items-center gap-3.5 rounded-[18px] border border-orange/35 bg-white/90 p-3 shadow-[0_7px_20px_rgba(99,59,46,0.055)] ${
+          isStudent ? 'pr-3' : ''
+        }`}
       >
         <div className="relative grid h-[82px] w-[76px] shrink-0 place-items-center overflow-hidden rounded-[14px] bg-linear-to-br from-[#cf6b48] to-[#8e3c27] text-white/80">
           <span
@@ -96,8 +109,16 @@ export function EventCard({
           </span>
         </div>
 
-        <div className="min-w-0 flex-1 pr-8 text-left">
-          <CategoryTag category={event.category} />
+        <div className={`min-w-0 flex-1 text-left ${isStudent ? 'pr-8' : ''}`}>
+          <div className="mb-0.5 flex min-h-4 items-center gap-1.5">
+            <CategoryTag category={event.category} />
+            {showRegistered && (
+              <span className="inline-flex items-center gap-0.5 text-[7px] font-bold tracking-[0.04em] text-registered uppercase">
+                <RegisteredCheck className="size-2.5" />
+                Registered
+              </span>
+            )}
+          </div>
           <h2 className="truncate text-[15px] font-extrabold tracking-[-0.02em] text-ink">
             {event.title}
           </h2>
@@ -110,19 +131,21 @@ export function EventCard({
         </div>
       </Link>
 
-      <button
-        type="button"
-        className={`absolute top-2.5 right-2.5 grid size-[29px] place-items-center rounded-[9px] border border-orange/35 ${
-          saved
-            ? 'bg-orange text-white'
-            : 'bg-white text-orange-dark'
-        }`}
-        aria-label={saved ? 'Remove bookmark' : 'Save event'}
-        disabled={toggling}
-        onClick={handleToggle}
-      >
-        <BookmarkIcon saved={saved} />
-      </button>
+      {isStudent && (
+        <button
+          type="button"
+          className={`absolute top-2.5 right-2.5 grid size-[29px] place-items-center rounded-[9px] border border-orange/35 ${
+            saved
+              ? 'bg-orange text-white'
+              : 'bg-white text-orange-dark'
+          }`}
+          aria-label={saved ? 'Remove bookmark' : 'Save event'}
+          disabled={toggling}
+          onClick={handleToggle}
+        >
+          <BookmarkIcon saved={saved} />
+        </button>
+      )}
     </article>
   )
 }

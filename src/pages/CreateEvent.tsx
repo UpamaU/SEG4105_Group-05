@@ -2,21 +2,15 @@
  * Club-only page that creates a campus event via the shared EventForm.
  */
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { EventForm } from '../components/EventForm'
-import { useRole } from '../context/useRole'
 import { createEvent, type CreateEventInput } from '../lib/api'
 
-/** Club create-event screen; students are sent home. */
+/** Club create-event screen (route guarded by RequireRole). */
 export function CreateEvent() {
-  const { role } = useRole()
   const navigate = useNavigate()
   const [apiError, setApiError] = useState('')
   const [saving, setSaving] = useState(false)
-
-  if (role !== 'club') {
-    return <Navigate to="/home" replace />
-  }
 
   /** Creates the event and opens its detail page. */
   async function handleSubmit(data: CreateEventInput) {

@@ -237,10 +237,10 @@ export function EventDetail() {
 
   /** Deletes the owned event after confirm and returns to My Events. */
   async function handleDeleteEvent() {
-    if (!event || role !== 'club') return
+    if (!event || !ownsEvent) return
     setDeleting(true)
     try {
-      await deleteEvent(event.id, role)
+      await deleteEvent(event.id)
       setConfirmDelete(false)
       showToast('Event deleted')
       navigate('/my-events')
@@ -270,12 +270,14 @@ export function EventDetail() {
     )
   }
 
+  const isStudent = role === 'student'
   const isFull = spotsLeft <= 0
-  const showViewTicket = ticketId !== null
-  const canCancel = ticketId !== null && !checkedIn
+  const showViewTicket = isStudent && ticketId !== null
+  const canCancel = isStudent && ticketId !== null && !checkedIn
+  const showRegister = isStudent && !showViewTicket
 
   return (
-    <main className="relative min-h-full bg-linear-to-b from-white to-[#fafafa] pb-28">
+    <main className={`relative min-h-full bg-linear-to-b from-white to-[#fafafa] ${isStudent ? 'pb-28' : 'pb-8'}`}>
       <div className="relative h-[calc(270px+max(env(safe-area-inset-top),0px))] overflow-hidden bg-linear-to-br from-[#cf6b48] to-[#8e3c27] px-[22px] pt-[max(env(safe-area-inset-top),0.5rem)] pb-6 text-white">
         <div className="relative z-2 flex items-center justify-between gap-3">
           <button
@@ -286,17 +288,19 @@ export function EventDetail() {
             <BackIcon /> Back
           </button>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className={`grid size-[29px] place-items-center rounded-[9px] border border-white/40 ${
-                saved ? 'bg-white text-orange-dark' : 'bg-white/20 text-white'
-              }`}
-              aria-label={saved ? 'Remove bookmark' : 'Save event'}
-              disabled={togglingSaved}
-              onClick={handleToggleSaved}
-            >
-              <BookmarkIcon saved={saved} />
-            </button>
+            {isStudent && (
+              <button
+                type="button"
+                className={`grid size-[29px] place-items-center rounded-[9px] border border-white/40 ${
+                  saved ? 'bg-white text-orange-dark' : 'bg-white/20 text-white'
+                }`}
+                aria-label={saved ? 'Remove bookmark' : 'Save event'}
+                disabled={togglingSaved}
+                onClick={handleToggleSaved}
+              >
+                <BookmarkIcon saved={saved} />
+              </button>
+            )}
             <RefreshButton onClick={refresh} loading={refreshing} />
           </div>
         </div>
@@ -383,17 +387,14 @@ export function EventDetail() {
         {success && <p className="mt-4 text-sm font-semibold text-[#397350]">{success}</p>}
         {error && <p className="mt-4 text-sm font-semibold text-[#a34c39]">{error}</p>}
 
-        {role === 'club' && (
-          <Link
-            to={`/event/${event.id}/attendees`}
-            className="mt-[22px] inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-orange bg-transparent px-[17px] py-4 text-[13px] font-bold text-orange-dark"
-          >
-            Attendees
-          </Link>
-        )}
-
         {ownsEvent && (
-          <div className="mt-3 grid gap-2.5">
+          <div className="mt-[22px] grid gap-2.5">
+            <Link
+              to={`/event/${event.id}/attendees`}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-orange bg-transparent px-[17px] py-4 text-[13px] font-bold text-orange-dark"
+            >
+              Attendees
+            </Link>
             <Link
               to={`/event/${event.id}/edit`}
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-orange bg-transparent px-[17px] py-4 text-[13px] font-bold text-orange-dark"
@@ -418,30 +419,32 @@ export function EventDetail() {
         )}
       </div>
 
-      <div className="sticky bottom-0 z-10 mt-6 flex items-center justify-between border-t border-orange/30 bg-[rgba(250,250,248,0.95)] px-[18px] py-3 backdrop-blur-md">
-        <div>
-          <strong className="text-xl text-ink">{spotsLeft}</strong>
-          <small className="text-[10px] text-muted"> spots left</small>
+      {isStudent && (
+        <div className="sticky bottom-0 z-10 mt-6 flex items-center justify-between border-t border-orange/30 bg-[rgba(250,250,248,0.95)] px-[18px] py-3 backdrop-blur-md">
+          <div>
+            <strong className="text-xl text-ink">{spotsLeft}</strong>
+            <small className="text-[10px] text-muted"> spots left</small>
+          </div>
+          {showViewTicket ? (
+            <Link
+              to={`/ticket/${ticketId}`}
+              className="inline-flex items-center gap-[17px] rounded-[14px] border border-orange bg-transparent px-[17px] py-3.5 text-[13px] font-bold text-orange-dark"
+            >
+              View ticket <ArrowIcon />
+            </Link>
+          ) : showRegister ? (
+            <Button
+              variant="secondary"
+              className="!w-auto gap-[17px]"
+              disabled={registering || isFull}
+              onClick={handleRegister}
+            >
+              {isFull ? 'Event full' : registering ? 'Registering…' : 'Save my spot'}
+              {!isFull && !registering && <ArrowIcon />}
+            </Button>
+          ) : null}
         </div>
-        {showViewTicket ? (
-          <Link
-            to={`/ticket/${ticketId}`}
-            className="inline-flex items-center gap-[17px] rounded-[14px] border border-orange bg-transparent px-[17px] py-3.5 text-[13px] font-bold text-orange-dark"
-          >
-            View ticket <ArrowIcon />
-          </Link>
-        ) : (
-          <Button
-            variant="secondary"
-            className="!w-auto gap-[17px]"
-            disabled={registering || isFull}
-            onClick={handleRegister}
-          >
-            {isFull ? 'Event full' : registering ? 'Registering…' : 'Save my spot'}
-            {!isFull && !registering && <ArrowIcon />}
-          </Button>
-        )}
-      </div>
+      )}
 
       <ConfirmDialog
         open={confirmCancel}

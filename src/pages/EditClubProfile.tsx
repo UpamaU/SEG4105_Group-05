@@ -2,11 +2,10 @@
  * Club-only form for editing the current club's public profile.
  */
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../components/Button'
 import { Input } from '../components/Input'
 import { useToast } from '../components/useToast'
-import { useRole } from '../context/useRole'
 import {
   CATEGORIES,
   getClubForCurrentUser,
@@ -48,9 +47,8 @@ function initials(name: string) {
     .toUpperCase() || '?'
 }
 
-/** Club edit-profile form; students are sent home. */
+/** Club edit-profile form (route guarded by RequireRole). */
 export function EditClubProfile() {
-  const { role } = useRole()
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [name, setName] = useState('')
@@ -64,8 +62,6 @@ export function EditClubProfile() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (role !== 'club') return
-
     let cancelled = false
     getClubForCurrentUser()
       .then((club) => {
@@ -84,11 +80,7 @@ export function EditClubProfile() {
     return () => {
       cancelled = true
     }
-  }, [role])
-
-  if (role !== 'club') {
-    return <Navigate to="/home" replace />
-  }
+  }, [])
 
   /** Checks required fields and email shape before save. */
   function validate(): FieldErrors {
@@ -113,16 +105,13 @@ export function EditClubProfile() {
 
     setSaving(true)
     try {
-      await updateClubProfile(
-        {
-          name: name.trim(),
-          bio: bio.trim(),
-          category,
-          contactEmail: contactEmail.trim(),
-          logoUrl: logoUrl.trim() || undefined,
-        },
-        role,
-      )
+      await updateClubProfile({
+        name: name.trim(),
+        bio: bio.trim(),
+        category,
+        contactEmail: contactEmail.trim(),
+        logoUrl: logoUrl.trim() || undefined,
+      })
       showToast('Club profile updated')
       navigate('/profile')
     } catch (err) {

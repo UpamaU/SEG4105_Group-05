@@ -2,12 +2,11 @@
  * Club attendees list for one event: search, filter, and manual check-in.
  */
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState } from '../components/EmptyState'
 import { Input } from '../components/Input'
 import { useToast } from '../components/useToast'
-import { useRole } from '../context/useRole'
 import {
   checkInTicket,
   getAttendeesForEvent,
@@ -85,7 +84,6 @@ function filterAttendees(
 /** Club-only attendees screen with search, filters, and manual check-in. */
 export function Attendees() {
   const { id } = useParams()
-  const { role } = useRole()
   const { showToast } = useToast()
   const [event, setEvent] = useState<Event | null>(null)
   const [attendees, setAttendees] = useState<Attendee[]>([])
@@ -99,12 +97,12 @@ export function Attendees() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!id || role !== 'club') return
+    if (!id) return
 
     Promise.all([
       getEventById(id),
-      getAttendeesForEvent(id, role),
-      getCheckInCounts(id, role),
+      getAttendeesForEvent(id),
+      getCheckInCounts(id),
     ])
       .then(([found, list, nextCounts]) => {
         if (!found) {
@@ -125,11 +123,7 @@ export function Attendees() {
         setError(err instanceof Error ? err.message : 'Could not load attendees')
         setLoading(false)
       })
-  }, [id, role])
-
-  if (role !== 'club') {
-    return <Navigate to="/home" replace />
-  }
+  }, [id])
 
   /** Opens confirm when tapping a not-checked-in attendee. */
   function handleAttendeeClick(attendee: Attendee) {
@@ -144,8 +138,8 @@ export function Attendees() {
     try {
       const result = await checkInTicket(pending.ticketCode)
       const [list, nextCounts] = await Promise.all([
-        getAttendeesForEvent(id, role),
-        getCheckInCounts(id, role),
+        getAttendeesForEvent(id),
+        getCheckInCounts(id),
       ])
       setAttendees(list)
       setCounts(nextCounts)

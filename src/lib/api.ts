@@ -1,13 +1,12 @@
 /**
  * Async mock API that reads and writes in-memory data.
  */
+import { getCurrentUser } from './currentUser'
 import {
   clubs,
-  clubUser,
   events,
   rsvps,
   savedEventIds,
-  studentUser,
   users,
   type Category,
   type ClubProfile,
@@ -60,14 +59,22 @@ export type CheckInResult = Rsvp & { studentName: string }
 /** Club-owned event plus how many students have RSVPed. */
 export type MyEvent = Event & { rsvpCount: number }
 
-/** Throws when a student (or missing role) tries to use club-only APIs. */
-function requireClub(
-  role: 'student' | 'club' | null | undefined,
-  message = 'Only clubs can access attendee check-in data',
-) {
-  if (role !== 'club') {
+/** Throws when a non-club tries to use club-only APIs; returns the club user. */
+function requireClub(message = 'Only clubs can access attendee check-in data') {
+  const user = getCurrentUser()
+  if (user?.role !== 'club') {
     throw new Error(message)
   }
+  return user
+}
+
+/** Throws when a non-student tries to use student-only mutating APIs. */
+function requireStudent(message: string) {
+  const user = getCurrentUser()
+  if (user?.role !== 'student') {
+    throw new Error(message)
+  }
+  return user
 }
 
 /** Returns today's date as YYYY-MM-DD in local time. */
@@ -126,12 +133,12 @@ function validateEventInput(data: CreateEventInput): CreateEventInput {
 }
 
 /** Finds a club-owned event or throws a clear not-found / ownership error. */
-function requireOwnEvent(eventId: string): Event {
+function requireOwnEvent(eventId: string, clubId: string): Event {
   const event = events.find((item) => item.id === eventId)
   if (!event) {
     throw new Error('Event not found')
   }
-  if (event.clubId !== clubUser.id) {
+  if (event.clubId !== clubId) {
     throw new Error('Event belongs to another club')
   }
   return event
@@ -147,9 +154,13 @@ export async function getUserById(id: string): Promise<User | undefined> {
   return users.find((user) => user.id === id)
 }
 
-/** Returns the mock student or club user for the current role. */
+/** Returns the mock student or club user for the given role. */
 export async function getUserForRole(role: 'student' | 'club'): Promise<User> {
-  return role === 'club' ? clubUser : studentUser
+  const match = users.find((user) => user.role === role)
+  if (!match) {
+    throw new Error('User not found for role')
+  }
+  return match
 }
 
 /** Returns a club profile by id, or undefined if missing. */
@@ -159,7 +170,12 @@ export async function getClubProfile(clubId: string): Promise<ClubProfile | unde
 
 /** Returns the in-memory club account for the current club role. */
 export async function getClubForCurrentUser(): Promise<ClubProfile> {
-  return clubUser
+  const user = requireClub('Only clubs can load a club profile')
+  const club = clubs.find((item) => item.id === user.id)
+  if (!club) {
+    throw new Error('Club profile not found')
+  }
+  return club
 }
 
 /**
@@ -168,9 +184,12 @@ export async function getClubForCurrentUser(): Promise<ClubProfile> {
  */
 export async function updateClubProfile(
   data: UpdateClubProfileInput,
-  role: 'student' | 'club' | null,
 ): Promise<ClubProfile> {
-  requireClub(role, 'Only clubs can update a club profile')
+  const user = requireClub('Only clubs can update a club profile')
+  const club = clubs.find((item) => item.id === user.id)
+  if (!club) {
+    throw new Error('Club profile not found')
+  }
 
   const name = data.name.trim()
   if (!name) {
@@ -182,14 +201,14 @@ export async function updateClubProfile(
     throw new Error('Contact email must look like an email address')
   }
 
-  clubUser.name = name
-  clubUser.bio = data.bio.trim()
-  clubUser.category = data.category
-  clubUser.contactEmail = contactEmail
-  clubUser.email = contactEmail
-  clubUser.logoUrl = data.logoUrl?.trim() || undefined
+  club.name = name
+  club.bio = data.bio.trim()
+  club.category = data.category
+  club.contactEmail = contactEmail
+  club.email = contactEmail
+  club.logoUrl = data.logoUrl?.trim() || undefined
 
-  return clubUser
+  return club
 }
 
 /** Returns every event, optionally filtered by category. */
@@ -236,13 +255,15 @@ export async function getEventsByDate(date: string): Promise<Event[]> {
 
 /** RSVPs the current student, or throws if full or already registered. */
 export async function registerForEvent(eventId: string): Promise<Rsvp> {
+  const user = requireStudent('Only students can register for events')
+
   const event = events.find((item) => item.id === eventId)
   if (!event) {
     throw new Error('Event not found')
   }
 
   const already = rsvps.find(
-    (rsvp) => rsvp.eventId === eventId && rsvp.userId === studentUser.id,
+    (rsvp) => rsvp.eventId === eventId && rsvp.userId === user.id,
   )
   if (already) {
     throw new Error('Already registered')
@@ -256,7 +277,7 @@ export async function registerForEvent(eventId: string): Promise<Rsvp> {
   const rsvp: Rsvp = {
     id: `rsvp-${rsvps.length + 1}`,
     eventId,
-    userId: studentUser.id,
+    userId: user.id,
     ticketCode: `TCK-${eventId}-${rsvps.length + 1}`,
     checkedIn: false,
     checkedInAt: null,
@@ -267,20 +288,47 @@ export async function registerForEvent(eventId: string): Promise<Rsvp> {
 
 /** Returns the current student's RSVPs with their events. */
 export async function getMyTickets(): Promise<{ rsvp: Rsvp; event: Event }[]> {
+  const user = getCurrentUser()
+  if (user?.role !== 'student') {
+    return []
+  }
+
   return rsvps
-    .filter((rsvp) => rsvp.userId === studentUser.id)
+    .filter((rsvp) => rsvp.userId === user.id)
     .flatMap((rsvp) => {
       const event = events.find((item) => item.id === rsvp.eventId)
       return event ? [{ rsvp, event }] : []
     })
 }
 
+/**
+ * Returns YYYY-MM-DD dates the current student has an RSVP for.
+ * Clubs and missing roles get an empty list.
+ */
+export async function getMyRegisteredDates(): Promise<string[]> {
+  const user = getCurrentUser()
+  if (user?.role !== 'student') {
+    return []
+  }
+
+  const dates = new Set<string>()
+  for (const rsvp of rsvps) {
+    if (rsvp.userId !== user.id) continue
+    const event = events.find((item) => item.id === rsvp.eventId)
+    if (event) {
+      dates.add(event.date)
+    }
+  }
+  return [...dates].sort()
+}
+
 /** Adds an event owned by the club user after validating fields. */
 export async function createEvent(data: CreateEventInput): Promise<Event> {
+  const user = requireClub('Only clubs can create events')
   const validated = validateEventInput(data)
   const event: Event = {
     id: `event-${events.length + 1}`,
-    clubId: clubUser.id,
+    clubId: user.id,
     ...validated,
   }
   events.push(event)
@@ -291,13 +339,11 @@ export async function createEvent(data: CreateEventInput): Promise<Event> {
  * Returns the current club's events (upcoming and past) with RSVP counts.
  * Students and missing roles are rejected.
  */
-export async function getMyEvents(
-  role: 'student' | 'club' | null,
-): Promise<MyEvent[]> {
-  requireClub(role, 'Only clubs can view their events')
+export async function getMyEvents(): Promise<MyEvent[]> {
+  const user = requireClub('Only clubs can view their events')
 
   return events
-    .filter((event) => event.clubId === clubUser.id)
+    .filter((event) => event.clubId === user.id)
     .map((event) => ({
       ...event,
       rsvpCount: rsvps.filter((rsvp) => rsvp.eventId === event.id).length,
@@ -312,10 +358,9 @@ export async function getMyEvents(
 export async function updateEvent(
   eventId: string,
   data: CreateEventInput,
-  role: 'student' | 'club' | null,
 ): Promise<Event> {
-  requireClub(role, 'Only clubs can update events')
-  const event = requireOwnEvent(eventId)
+  const user = requireClub('Only clubs can update events')
+  const event = requireOwnEvent(eventId, user.id)
   const validated = validateEventInput(data)
 
   const rsvpCount = rsvps.filter((rsvp) => rsvp.eventId === eventId).length
@@ -337,12 +382,9 @@ export async function updateEvent(
 /**
  * Deletes a club-owned event and clears its RSVPs and saved bookmarks.
  */
-export async function deleteEvent(
-  eventId: string,
-  role: 'student' | 'club' | null,
-): Promise<void> {
-  requireClub(role, 'Only clubs can delete events')
-  requireOwnEvent(eventId)
+export async function deleteEvent(eventId: string): Promise<void> {
+  const user = requireClub('Only clubs can delete events')
+  requireOwnEvent(eventId, user.id)
 
   const eventIndex = events.findIndex((item) => item.id === eventId)
   events.splice(eventIndex, 1)
@@ -362,6 +404,8 @@ export async function deleteEvent(
 
 /** Marks a ticket checked in by code. Duplicate check-ins are rejected. */
 export async function checkInTicket(code: string): Promise<CheckInResult> {
+  requireClub('Only clubs can check in tickets')
+
   const rsvp = rsvps.find((item) => item.ticketCode === code)
   if (!rsvp) {
     throw new Error('Ticket not found')
@@ -376,11 +420,8 @@ export async function checkInTicket(code: string): Promise<CheckInResult> {
 }
 
 /** Returns RSVPs for an event with student names (club only). */
-export async function getAttendeesForEvent(
-  eventId: string,
-  role: 'student' | 'club' | null,
-): Promise<Attendee[]> {
-  requireClub(role)
+export async function getAttendeesForEvent(eventId: string): Promise<Attendee[]> {
+  requireClub()
   const event = events.find((item) => item.id === eventId)
   if (!event) {
     throw new Error('Event not found')
@@ -400,11 +441,8 @@ export async function getAttendeesForEvent(
 }
 
 /** Returns checked-in and total RSVP counts for an event (club only). */
-export async function getCheckInCounts(
-  eventId: string,
-  role: 'student' | 'club' | null,
-): Promise<CheckInCounts> {
-  requireClub(role)
+export async function getCheckInCounts(eventId: string): Promise<CheckInCounts> {
+  requireClub()
   const event = events.find((item) => item.id === eventId)
   if (!event) {
     throw new Error('Event not found')
@@ -418,11 +456,8 @@ export async function getCheckInCounts(
 }
 
 /** Returns the latest check-ins across events with names (club only). */
-export async function getRecentCheckIns(
-  limit: number,
-  role: 'student' | 'club' | null,
-): Promise<RecentCheckIn[]> {
-  requireClub(role)
+export async function getRecentCheckIns(limit: number): Promise<RecentCheckIn[]> {
+  requireClub()
 
   return rsvps
     .filter((rsvp) => rsvp.checkedIn && rsvp.checkedInAt)
@@ -446,13 +481,15 @@ export async function getRecentCheckIns(
 
 /** Removes the current student's RSVP, freeing a spot. Checked-in tickets stay. */
 export async function cancelRegistration(rsvpId: string): Promise<void> {
+  const user = requireStudent('Only students can cancel registration')
+
   const index = rsvps.findIndex((rsvp) => rsvp.id === rsvpId)
   if (index === -1) {
     throw new Error('RSVP not found')
   }
 
   const rsvp = rsvps[index]
-  if (rsvp.userId !== studentUser.id) {
+  if (rsvp.userId !== user.id) {
     throw new Error('RSVP does not belong to the current student')
   }
   if (rsvp.checkedIn) {
@@ -464,6 +501,11 @@ export async function cancelRegistration(rsvpId: string): Promise<void> {
 
 /** Returns whether the current student has bookmarked this event. */
 export async function isEventSaved(eventId: string): Promise<boolean> {
+  const user = getCurrentUser()
+  if (user?.role !== 'student') {
+    return false
+  }
+
   const event = events.find((item) => item.id === eventId)
   if (!event) {
     throw new Error('Event not found')
@@ -473,6 +515,8 @@ export async function isEventSaved(eventId: string): Promise<boolean> {
 
 /** Toggles a bookmark for the current student and returns the new saved state. */
 export async function toggleSavedEvent(eventId: string): Promise<boolean> {
+  requireStudent('Only students can save events')
+
   const event = events.find((item) => item.id === eventId)
   if (!event) {
     throw new Error('Event not found')
@@ -490,6 +534,11 @@ export async function toggleSavedEvent(eventId: string): Promise<boolean> {
 
 /** Returns bookmarked events for the current student, soonest first. */
 export async function getSavedEvents(): Promise<Event[]> {
+  const user = getCurrentUser()
+  if (user?.role !== 'student') {
+    return []
+  }
+
   return savedEventIds
     .flatMap((eventId) => {
       const event = events.find((item) => item.id === eventId)

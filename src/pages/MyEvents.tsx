@@ -2,13 +2,12 @@
  * Club-only list of owned events with Upcoming / Past tabs and manage actions.
  */
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState } from '../components/EmptyState'
 import { RefreshButton } from '../components/RefreshButton'
 import { usePageRefresh } from '../components/usePageRefresh'
 import { useToast } from '../components/useToast'
-import { useRole } from '../context/useRole'
 import { deleteEvent, getMyEvents, type MyEvent } from '../lib/api'
 
 /** Returns today's date as YYYY-MM-DD in local time. */
@@ -103,7 +102,6 @@ function DeleteIcon() {
 
 /** Club My Events list with upcoming/past tabs and edit/delete actions. */
 export function MyEvents() {
-  const { role } = useRole()
   const navigate = useNavigate()
   const { showToast } = useToast()
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
@@ -115,9 +113,7 @@ export function MyEvents() {
   const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
-    if (role !== 'club') return
-
-    getMyEvents(role)
+    getMyEvents()
       .then((list) => {
         setEvents(list)
         setError('')
@@ -129,18 +125,14 @@ export function MyEvents() {
         setLoading(false)
         finishRefresh(err)
       })
-  }, [role, refreshKey, finishRefresh])
-
-  if (role !== 'club') {
-    return <Navigate to="/home" replace />
-  }
+  }, [refreshKey, finishRefresh])
 
   /** Deletes the pending event after confirm and refreshes the list. */
   async function handleDelete() {
     if (!pendingDelete) return
     setDeleting(true)
     try {
-      await deleteEvent(pendingDelete.id, role)
+      await deleteEvent(pendingDelete.id)
       setEvents((current) => current.filter((item) => item.id !== pendingDelete.id))
       setPendingDelete(null)
       showToast('Event deleted')

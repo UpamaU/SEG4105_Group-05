@@ -2,6 +2,7 @@
  * App routes inside the phone frame.
  */
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { RequireRole } from './components/RequireRole'
 import { ToastProvider } from './components/Toast'
 import { AppLayout } from './layouts/AppLayout'
 import { PhoneFrame } from './layouts/PhoneFrame'
@@ -37,17 +38,80 @@ export default function App() {
               <Route path="/search" element={<Search />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/event/:id" element={<EventDetail />} />
-              <Route path="/event/:id/edit" element={<EditEvent />} />
-              <Route path="/event/:id/attendees" element={<Attendees />} />
-              <Route path="/ticket/:id" element={<Ticket />} />
-              <Route path="/tickets" element={<MyTickets />} />
-              <Route path="/saved" element={<Saved />} />
-              <Route path="/my-events" element={<MyEvents />} />
+              <Route
+                path="/event/:id/edit"
+                element={
+                  <RequireRole role="club" redirectTo="/home">
+                    <EditEvent />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/event/:id/attendees"
+                element={
+                  <RequireRole role="club" redirectTo="/home">
+                    <Attendees />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/ticket/:id"
+                element={
+                  <RequireRole role="student" redirectTo="/profile">
+                    <Ticket />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/tickets"
+                element={
+                  <RequireRole role="student" redirectTo="/profile">
+                    <MyTickets />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/saved"
+                element={
+                  <RequireRole role="student" redirectTo="/profile">
+                    <Saved />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/my-events"
+                element={
+                  <RequireRole role="club" redirectTo="/home">
+                    <MyEvents />
+                  </RequireRole>
+                }
+              />
               <Route path="/profile" element={<Profile />} />
-              <Route path="/profile/edit" element={<EditClubProfile />} />
+              <Route
+                path="/profile/edit"
+                element={
+                  <RequireRole role="club" redirectTo="/home">
+                    <EditClubProfile />
+                  </RequireRole>
+                }
+              />
               <Route path="/club/:id" element={<ClubPage />} />
-              <Route path="/create-event" element={<CreateEvent />} />
-              <Route path="/scan" element={<ScanTicket />} />
+              <Route
+                path="/create-event"
+                element={
+                  <RequireRole role="club" redirectTo="/home">
+                    <CreateEvent />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/scan"
+                element={
+                  <RequireRole role="club" redirectTo="/home">
+                    <ScanTicket />
+                  </RequireRole>
+                }
+              />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

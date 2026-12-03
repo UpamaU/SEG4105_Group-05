@@ -1,6 +1,7 @@
 /**
  * Unit tests for mock API helpers: cancelRegistration, saved events, category filters,
- * club profiles, club attendee / check-in helpers, and club event management.
+ * club profiles, club attendee / check-in helpers, club event management,
+ * student registered dates, and role enforcement via getCurrentUser.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -14,6 +15,7 @@ import {
   getEvents,
   getEventById,
   getMyEvents,
+  getMyRegisteredDates,
   getMyTickets,
   getRecentCheckIns,
   getSavedEvents,
@@ -25,6 +27,7 @@ import {
   updateClubProfile,
   updateEvent,
 } from './api'
+import { setCurrentRole } from './currentUser'
 import { clubUser, events, rsvps, savedEventIds, type Event } from './mockData'
 
 /** Snapshot of the current club profile used to restore after mutations. */
@@ -81,6 +84,7 @@ function eventInputFrom(event: Event, overrides: Partial<Event> = {}) {
 describe('cancelRegistration', () => {
   beforeEach(() => {
     resetRsvps()
+    setCurrentRole('student')
   })
 
   it('removes the RSVP and frees a spot', async () => {
@@ -102,7 +106,9 @@ describe('cancelRegistration', () => {
 
   it('throws when the ticket is already checked in', async () => {
     const rsvp = await registerForEvent('event-2')
+    setCurrentRole('club')
     await checkInTicket(rsvp.ticketCode)
+    setCurrentRole('student')
 
     await expect(cancelRegistration(rsvp.id)).rejects.toThrow(
       'Checked-in tickets cannot be cancelled',
@@ -111,9 +117,43 @@ describe('cancelRegistration', () => {
   })
 })
 
+describe('getMyRegisteredDates', () => {
+  beforeEach(() => {
+    resetRsvps()
+    setCurrentRole('student')
+  })
+
+  it('returns an empty list when the student has no registrations', async () => {
+    await expect(getMyRegisteredDates()).resolves.toEqual([])
+  })
+
+  it('returns the event date when the student is registered', async () => {
+    await registerForEvent('event-1')
+
+    await expect(getMyRegisteredDates()).resolves.toEqual(['2026-12-04'])
+  })
+
+  it('removes the date after the student cancels registration', async () => {
+    const rsvp = await registerForEvent('event-2')
+    expect(await getMyRegisteredDates()).toEqual(['2026-12-08'])
+
+    await cancelRegistration(rsvp.id)
+
+    await expect(getMyRegisteredDates()).resolves.toEqual([])
+  })
+
+  it('returns an empty list for the club role', async () => {
+    await registerForEvent('event-1')
+    setCurrentRole('club')
+
+    await expect(getMyRegisteredDates()).resolves.toEqual([])
+  })
+})
+
 describe('saved events', () => {
   beforeEach(() => {
     resetSaved()
+    setCurrentRole('student')
   })
 
   it('saves an event and reports it as saved', async () => {
@@ -146,6 +186,82 @@ describe('saved events', () => {
 
     const list = await getSavedEvents()
     expect(list.map((event) => event.id)).toEqual(['event-4', 'event-2', 'event-6'])
+  })
+})
+
+describe('role enforcement', () => {
+  beforeEach(() => {
+    resetRsvps()
+    resetSaved()
+    resetEvents()
+  })
+
+  it('rejects club calls to registerForEvent, cancelRegistration, and toggleSavedEvent', async () => {
+    setCurrentRole('student')
+    const rsvp = await registerForEvent('event-1')
+
+    setCurrentRole('club')
+    await expect(registerForEvent('event-2')).rejects.toThrow(
+      'Only students can register for events',
+    )
+    await expect(cancelRegistration(rsvp.id)).rejects.toThrow(
+      'Only students can cancel registration',
+    )
+    await expect(toggleSavedEvent('event-2')).rejects.toThrow('Only students can save events')
+  })
+
+  it('returns empty student lists and false isEventSaved for clubs', async () => {
+    setCurrentRole('student')
+    await registerForEvent('event-1')
+    await toggleSavedEvent('event-2')
+
+    setCurrentRole('club')
+    await expect(getMyTickets()).resolves.toEqual([])
+    await expect(getSavedEvents()).resolves.toEqual([])
+    await expect(getMyRegisteredDates()).resolves.toEqual([])
+    await expect(isEventSaved('event-2')).resolves.toBe(false)
+  })
+
+  it('rejects students from club-only functions', async () => {
+    setCurrentRole('student')
+
+    await expect(getMyEvents()).rejects.toThrow('Only clubs can view their events')
+    await expect(
+      updateClubProfile({
+        name: 'Robotics Club',
+        bio: 'Still here',
+        category: 'Academic',
+        contactEmail: 'robotics@uottawa.ca',
+      }),
+    ).rejects.toThrow('Only clubs can update a club profile')
+    await expect(getAttendeesForEvent('event-1')).rejects.toThrow(
+      'Only clubs can access attendee check-in data',
+    )
+    await expect(getCheckInCounts('event-1')).rejects.toThrow(
+      'Only clubs can access attendee check-in data',
+    )
+    await expect(getRecentCheckIns(5)).rejects.toThrow(
+      'Only clubs can access attendee check-in data',
+    )
+    await expect(checkInTicket('TCK-missing')).rejects.toThrow('Only clubs can check in tickets')
+    await expect(
+      createEvent({
+        title: 'Nope',
+        description: '',
+        location: 'UCU',
+        date: '2027-06-01',
+        time: '18:00',
+        capacity: 10,
+        category: 'Social',
+      }),
+    ).rejects.toThrow('Only clubs can create events')
+
+    const original = events.find((event) => event.id === 'event-1')
+    expect(original).toBeDefined()
+    await expect(updateEvent('event-1', eventInputFrom(original!))).rejects.toThrow(
+      'Only clubs can update events',
+    )
+    await expect(deleteEvent('event-1')).rejects.toThrow('Only clubs can delete events')
   })
 })
 
@@ -190,6 +306,7 @@ describe('searchEvents category filter', () => {
 describe('club profiles', () => {
   beforeEach(() => {
     resetClubProfile()
+    setCurrentRole('club')
   })
 
   it('getClubProfile returns a club by id', async () => {
@@ -209,16 +326,13 @@ describe('club profiles', () => {
   })
 
   it('updateClubProfile updates the in-memory club for clubs', async () => {
-    const updated = await updateClubProfile(
-      {
-        name: 'uOttawa Robotics',
-        bio: 'Builders welcome.',
-        category: 'Social',
-        contactEmail: 'bots@uottawa.ca',
-        logoUrl: 'https://example.com/logo.png',
-      },
-      'club',
-    )
+    const updated = await updateClubProfile({
+      name: 'uOttawa Robotics',
+      bio: 'Builders welcome.',
+      category: 'Social',
+      contactEmail: 'bots@uottawa.ca',
+      logoUrl: 'https://example.com/logo.png',
+    })
 
     expect(updated.name).toBe('uOttawa Robotics')
     expect(updated.bio).toBe('Builders welcome.')
@@ -232,43 +346,35 @@ describe('club profiles', () => {
 
   it('updateClubProfile rejects an empty name', async () => {
     await expect(
-      updateClubProfile(
-        {
-          name: '   ',
-          bio: 'Still here',
-          category: 'Academic',
-          contactEmail: 'robotics@uottawa.ca',
-        },
-        'club',
-      ),
+      updateClubProfile({
+        name: '   ',
+        bio: 'Still here',
+        category: 'Academic',
+        contactEmail: 'robotics@uottawa.ca',
+      }),
     ).rejects.toThrow('Club name is required')
   })
 
   it('updateClubProfile rejects a bad email', async () => {
     await expect(
-      updateClubProfile(
-        {
-          name: 'Robotics Club',
-          bio: 'Still here',
-          category: 'Academic',
-          contactEmail: 'not-an-email',
-        },
-        'club',
-      ),
+      updateClubProfile({
+        name: 'Robotics Club',
+        bio: 'Still here',
+        category: 'Academic',
+        contactEmail: 'not-an-email',
+      }),
     ).rejects.toThrow('Contact email must look like an email address')
   })
 
   it('updateClubProfile rejects students', async () => {
+    setCurrentRole('student')
     await expect(
-      updateClubProfile(
-        {
-          name: 'Robotics Club',
-          bio: 'Still here',
-          category: 'Academic',
-          contactEmail: 'robotics@uottawa.ca',
-        },
-        'student',
-      ),
+      updateClubProfile({
+        name: 'Robotics Club',
+        bio: 'Still here',
+        category: 'Academic',
+        contactEmail: 'robotics@uottawa.ca',
+      }),
     ).rejects.toThrow('Only clubs can update a club profile')
   })
 })
@@ -276,6 +382,7 @@ describe('club profiles', () => {
 describe('club attendee tracking', () => {
   beforeEach(() => {
     resetRsvps()
+    setCurrentRole('student')
   })
 
   it('getAttendeesForEvent returns RSVPs with student names for clubs', async () => {
@@ -289,7 +396,8 @@ describe('club attendee tracking', () => {
       checkedInAt: '2026-12-02T18:00:00.000Z',
     })
 
-    const attendees = await getAttendeesForEvent('event-1', 'club')
+    setCurrentRole('club')
+    const attendees = await getAttendeesForEvent('event-1')
 
     expect(attendees).toHaveLength(2)
     expect(attendees).toEqual(
@@ -320,7 +428,8 @@ describe('club attendee tracking', () => {
       checkedInAt: '2026-12-02T18:30:00.000Z',
     })
 
-    await expect(getCheckInCounts('event-2', 'club')).resolves.toEqual({
+    setCurrentRole('club')
+    await expect(getCheckInCounts('event-2')).resolves.toEqual({
       checkedIn: 1,
       total: 2,
     })
@@ -336,9 +445,10 @@ describe('club attendee tracking', () => {
       checkedIn: true,
       checkedInAt: '2026-12-01T10:00:00.000Z',
     })
+    setCurrentRole('club')
     await checkInTicket(first.ticketCode)
 
-    const recent = await getRecentCheckIns(1, 'club')
+    const recent = await getRecentCheckIns(1)
 
     expect(recent).toHaveLength(1)
     expect(recent[0]).toEqual(
@@ -352,6 +462,7 @@ describe('club attendee tracking', () => {
 
   it('checkInTicket returns the student name', async () => {
     const rsvp = await registerForEvent('event-4')
+    setCurrentRole('club')
     const result = await checkInTicket(rsvp.ticketCode)
     expect(result.studentName).toBe('Maya Chen')
     expect(result.checkedIn).toBe(true)
@@ -360,16 +471,18 @@ describe('club attendee tracking', () => {
   it('throws a clear error when a student calls club-only helpers', async () => {
     await registerForEvent('event-1')
 
-    await expect(getAttendeesForEvent('event-1', 'student')).rejects.toThrow(
+    await expect(getAttendeesForEvent('event-1')).rejects.toThrow(
       'Only clubs can access attendee check-in data',
     )
-    await expect(getCheckInCounts('event-1', 'student')).rejects.toThrow(
+    await expect(getCheckInCounts('event-1')).rejects.toThrow(
       'Only clubs can access attendee check-in data',
     )
-    await expect(getRecentCheckIns(5, 'student')).rejects.toThrow(
+    await expect(getRecentCheckIns(5)).rejects.toThrow(
       'Only clubs can access attendee check-in data',
     )
-    await expect(getAttendeesForEvent('event-1', null)).rejects.toThrow(
+
+    setCurrentRole(null)
+    await expect(getAttendeesForEvent('event-1')).rejects.toThrow(
       'Only clubs can access attendee check-in data',
     )
   })
@@ -379,6 +492,7 @@ describe('getMyEvents', () => {
   beforeEach(() => {
     resetRsvps()
     resetEvents()
+    setCurrentRole('student')
   })
 
   it('returns the current club events with RSVP counts', async () => {
@@ -392,7 +506,8 @@ describe('getMyEvents', () => {
       checkedInAt: null,
     })
 
-    const mine = await getMyEvents('club')
+    setCurrentRole('club')
+    const mine = await getMyEvents()
 
     expect(mine.every((event) => event.clubId === clubUser.id)).toBe(true)
     expect(mine.map((event) => event.id).sort()).toEqual([
@@ -407,7 +522,7 @@ describe('getMyEvents', () => {
   })
 
   it('rejects students', async () => {
-    await expect(getMyEvents('student')).rejects.toThrow('Only clubs can view their events')
+    await expect(getMyEvents()).rejects.toThrow('Only clubs can view their events')
   })
 })
 
@@ -415,6 +530,7 @@ describe('updateEvent', () => {
   beforeEach(() => {
     resetRsvps()
     resetEvents()
+    setCurrentRole('club')
   })
 
   it('updates an owned event for clubs', async () => {
@@ -428,7 +544,6 @@ describe('updateEvent', () => {
         capacity: 90,
         location: 'UCU 208',
       }),
-      'club',
     )
 
     expect(updated.title).toBe('Welcome Mixer Remix')
@@ -447,12 +562,13 @@ describe('updateEvent', () => {
     const other = events.find((event) => event.id === 'event-4')
     expect(other).toBeDefined()
 
-    await expect(
-      updateEvent('event-4', eventInputFrom(other!), 'club'),
-    ).rejects.toThrow('Event belongs to another club')
+    await expect(updateEvent('event-4', eventInputFrom(other!))).rejects.toThrow(
+      'Event belongs to another club',
+    )
   })
 
   it('rejects capacity below the current RSVP count', async () => {
+    setCurrentRole('student')
     await registerForEvent('event-2')
     rsvps.push({
       id: 'rsvp-extra',
@@ -463,21 +579,23 @@ describe('updateEvent', () => {
       checkedInAt: null,
     })
 
+    setCurrentRole('club')
     const original = events.find((event) => event.id === 'event-2')
     expect(original).toBeDefined()
 
     await expect(
-      updateEvent('event-2', eventInputFrom(original!, { capacity: 1 }), 'club'),
+      updateEvent('event-2', eventInputFrom(original!, { capacity: 1 })),
     ).rejects.toThrow('Capacity cannot be lower than the current RSVP count')
   })
 
   it('rejects students', async () => {
+    setCurrentRole('student')
     const original = events.find((event) => event.id === 'event-1')
     expect(original).toBeDefined()
 
-    await expect(
-      updateEvent('event-1', eventInputFrom(original!), 'student'),
-    ).rejects.toThrow('Only clubs can update events')
+    await expect(updateEvent('event-1', eventInputFrom(original!))).rejects.toThrow(
+      'Only clubs can update events',
+    )
   })
 })
 
@@ -489,20 +607,23 @@ describe('deleteEvent', () => {
   })
 
   it('deletes an owned event for clubs', async () => {
-    await deleteEvent('event-3', 'club')
+    setCurrentRole('club')
+    await deleteEvent('event-3')
 
     expect(await getEventById('event-3')).toBeUndefined()
-    const mine = await getMyEvents('club')
+    const mine = await getMyEvents()
     expect(mine.some((event) => event.id === 'event-3')).toBe(false)
   })
 
   it('removes RSVPs and saved bookmarks for the deleted event', async () => {
+    setCurrentRole('student')
     await registerForEvent('event-1')
     await toggleSavedEvent('event-1')
     expect(rsvps.some((rsvp) => rsvp.eventId === 'event-1')).toBe(true)
     expect(savedEventIds.includes('event-1')).toBe(true)
 
-    await deleteEvent('event-1', 'club')
+    setCurrentRole('club')
+    await deleteEvent('event-1')
 
     expect(rsvps.some((rsvp) => rsvp.eventId === 'event-1')).toBe(false)
     expect(savedEventIds.includes('event-1')).toBe(false)
@@ -510,22 +631,21 @@ describe('deleteEvent', () => {
   })
 
   it('rejects deletes for another club event', async () => {
-    await expect(deleteEvent('event-4', 'club')).rejects.toThrow(
-      'Event belongs to another club',
-    )
+    setCurrentRole('club')
+    await expect(deleteEvent('event-4')).rejects.toThrow('Event belongs to another club')
     expect(await getEventById('event-4')).toBeDefined()
   })
 
   it('rejects students', async () => {
-    await expect(deleteEvent('event-1', 'student')).rejects.toThrow(
-      'Only clubs can delete events',
-    )
+    setCurrentRole('student')
+    await expect(deleteEvent('event-1')).rejects.toThrow('Only clubs can delete events')
   })
 })
 
 describe('createEvent validation', () => {
   beforeEach(() => {
     resetEvents()
+    setCurrentRole('club')
   })
 
   it('rejects a past date', async () => {

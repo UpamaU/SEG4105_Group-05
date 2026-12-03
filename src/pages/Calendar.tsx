@@ -4,8 +4,16 @@
 import { useEffect, useState } from 'react'
 import { EventCard } from '../components/EventCard'
 import { RefreshButton } from '../components/RefreshButton'
+import { RegisteredCheck } from '../components/RegisteredCheck'
 import { usePageRefresh } from '../components/usePageRefresh'
-import { getEvents, getEventsByDate, type Event } from '../lib/api'
+import { useRole } from '../context/useRole'
+import {
+  getEvents,
+  getEventsByDate,
+  getMyRegisteredDates,
+  getMyTickets,
+  type Event,
+} from '../lib/api'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const MONTHS = [
@@ -74,24 +82,34 @@ function SkeletonCards() {
 export function Calendar() {
   const today = todayStamp()
   const now = new Date()
+  const { role } = useRole()
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [view, setView] = useState<'month' | 'list'>('month')
   const [viewYear, setViewYear] = useState(now.getFullYear())
   const [viewMonth, setViewMonth] = useState(now.getMonth())
   const [selected, setSelected] = useState(today)
   const [eventDates, setEventDates] = useState<Set<string>>(new Set())
+  const [registeredDates, setRegisteredDates] = useState<Set<string>>(new Set())
+  const [registeredEventIds, setRegisteredEventIds] = useState<Set<string>>(new Set())
   const [allEvents, setAllEvents] = useState<Event[]>([])
   const [dayEvents, setDayEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    Promise.all([getEvents(), getEventsByDate(selected)])
-      .then(([list, dayList]) => {
+    Promise.all([
+      getEvents(),
+      getEventsByDate(selected),
+      getMyRegisteredDates(),
+      getMyTickets(),
+    ])
+      .then(([list, dayList, dates, tickets]) => {
         const upcoming = list
           .filter((event) => event.date >= today)
           .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
         setAllEvents(upcoming)
         setEventDates(new Set(list.map((event) => event.date)))
+        setRegisteredDates(new Set(dates))
+        setRegisteredEventIds(new Set(tickets.map((item) => item.event.id)))
         setDayEvents(dayList)
         setLoading(false)
         finishRefresh()
@@ -100,7 +118,7 @@ export function Calendar() {
         setLoading(false)
         finishRefresh(err)
       })
-  }, [today, selected, refreshKey, finishRefresh])
+  }, [today, selected, role, refreshKey, finishRefresh])
 
   /** Moves the grid one month backward. */
   function prevMonth() {
@@ -189,7 +207,7 @@ export function Calendar() {
           <ul className="grid gap-2.5">
             {allEvents.map((event) => (
               <li key={event.id}>
-                <EventCard event={event} />
+                <EventCard event={event} registered={registeredEventIds.has(event.id)} />
               </li>
             ))}
           </ul>
@@ -230,6 +248,7 @@ export function Calendar() {
               const stamp = dateStamp(viewYear, viewMonth, day)
               const isSelected = stamp === selected
               const hasEvent = eventDates.has(stamp)
+              const isRegistered = registeredDates.has(stamp)
               return (
                 <button
                   key={stamp}
@@ -247,6 +266,14 @@ export function Calendar() {
                   }}
                 >
                   {day}
+                  {isRegistered && (
+                    <span
+                      className="absolute top-0.5 right-0.5 grid size-2.5 place-items-center text-registered"
+                      aria-hidden="true"
+                    >
+                      <RegisteredCheck className="size-2.5" />
+                    </span>
+                  )}
                   {hasEvent && (
                     <span
                       className={`absolute bottom-[5px] size-[3px] rounded-full ${
@@ -263,6 +290,11 @@ export function Calendar() {
             <span className="flex items-center gap-1.5">
               <i className="block size-1.5 rounded-full bg-orange" /> Event
             </span>
+            {role === 'student' && (
+              <span className="flex items-center gap-1.5 text-registered">
+                <RegisteredCheck className="size-2.5" /> Registered
+              </span>
+            )}
           </div>
 
           <div className="mt-7 border-t border-line pt-[21px]">
@@ -293,7 +325,10 @@ export function Calendar() {
               <ul className="mt-[11px] grid gap-2.5">
                 {dayEvents.map((event) => (
                   <li key={event.id}>
-                    <EventCard event={event} />
+                    <EventCard
+                      event={event}
+                      registered={registeredEventIds.has(event.id)}
+                    />
                   </li>
                 ))}
               </ul>

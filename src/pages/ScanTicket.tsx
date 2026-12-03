@@ -2,10 +2,9 @@
  * Club ticket check-in via manual ticket code (camera scan not built).
  */
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Button } from '../components/Button'
 import { Input } from '../components/Input'
-import { useRole } from '../context/useRole'
 import {
   checkInTicket,
   getCheckInCounts,
@@ -84,7 +83,6 @@ function UsersIcon() {
 
 /** Club scan-ticket screen with manual code check-in. */
 export function ScanTicket() {
-  const { role } = useRole()
   const [events, setEvents] = useState<Event[]>([])
   const [selectedEventId, setSelectedEventId] = useState('')
   const [ticketCode, setTicketCode] = useState('')
@@ -95,9 +93,7 @@ export function ScanTicket() {
   const [lastCheckedName, setLastCheckedName] = useState('')
 
   useEffect(() => {
-    if (role !== 'club') return
-
-    Promise.all([getEvents(), getRecentCheckIns(5, role)])
+    Promise.all([getEvents(), getRecentCheckIns(5)])
       .then(([list, recentList]) => {
         setEvents(list)
         setRecent(recentList)
@@ -105,25 +101,21 @@ export function ScanTicket() {
       .catch((err) => {
         setError(err instanceof Error ? err.message : 'Could not load scan data')
       })
-  }, [role])
+  }, [])
 
   useEffect(() => {
-    if (role !== 'club' || !selectedEventId) {
+    if (!selectedEventId) {
       return
     }
 
-    getCheckInCounts(selectedEventId, role)
+    getCheckInCounts(selectedEventId)
       .then((nextCounts) => {
         setCounts(nextCounts)
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : 'Could not load check-in counts')
       })
-  }, [role, selectedEventId])
-
-  if (role !== 'club') {
-    return <Navigate to="/home" replace />
-  }
+  }, [selectedEventId])
 
   /** Checks in an attendee by ticket code and refreshes counts/recent. */
   async function handleCheckIn() {
@@ -139,8 +131,8 @@ export function ScanTicket() {
       const result = await checkInTicket(code)
       const eventId = selectedEventId || result.eventId
       const [nextCounts, nextRecent] = await Promise.all([
-        getCheckInCounts(eventId, role),
-        getRecentCheckIns(5, role),
+        getCheckInCounts(eventId),
+        getRecentCheckIns(5),
       ])
       if (!selectedEventId) {
         setSelectedEventId(result.eventId)

@@ -1,0 +1,10 @@
+{
+  "runs": 10000,
+  "seed": 4105,
+  "expected_duration_network_weeks": 12.166666666666666,
+  "mean_weeks": 12.170713130532484,
+  "median_weeks": 12.163649258331798,
+  "p80_weeks": 12.98919410240218,
+  "p90_weeks": 13.39806859093246,
+  "probability_within_12_weeks": 0.4333
+}

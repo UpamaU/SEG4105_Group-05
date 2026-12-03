@@ -9,6 +9,7 @@ components, architecture, and development methodology.
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Development Methodology](docs/METHODOLOGY.md)
 - [Database Requirements](docs/DATABASE_REQUIREMENTS.md)
+- [D.5 schedule risk simulation](docs/risk/) (`python D5_simulation.py` after `pip install -r docs/risk/requirements.txt`)
 
 
 ## Getting Started

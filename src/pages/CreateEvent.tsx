@@ -4,12 +4,14 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Button } from '../components/Button'
+import { CategoryTag } from '../components/CategoryTag'
 import { Input } from '../components/Input'
 import { useRole } from '../context/useRole'
-import { createEvent } from '../lib/api'
+import { CATEGORIES, createEvent, type Category } from '../lib/api'
 
 type FieldErrors = {
   title?: string
+  category?: string
   location?: string
   date?: string
   time?: string
@@ -69,6 +71,7 @@ export function CreateEvent() {
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [category, setCategory] = useState<Category | ''>('')
   const [location, setLocation] = useState('')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
@@ -86,6 +89,7 @@ export function CreateEvent() {
   function validate(): FieldErrors {
     const next: FieldErrors = {}
     if (!title.trim()) next.title = 'Title is required'
+    if (!category) next.category = 'Category is required'
     if (!location.trim()) next.location = 'Location is required'
     if (!date) {
       next.date = 'Date is required'
@@ -106,7 +110,7 @@ export function CreateEvent() {
     setErrors(nextErrors)
     setApiError('')
     setSuccess('')
-    if (Object.keys(nextErrors).length > 0) return
+    if (Object.keys(nextErrors).length > 0 || !category) return
 
     setSaving(true)
     try {
@@ -117,6 +121,7 @@ export function CreateEvent() {
         date,
         time,
         capacity: Number(capacity),
+        category,
       })
       setSuccess('Event created.')
       navigate(`/event/${event.id}`)
@@ -160,6 +165,7 @@ export function CreateEvent() {
             </span>
           </div>
           <div className="min-w-0">
+            {category && <CategoryTag category={category} />}
             <strong className="block truncate text-xs text-ink">{previewTitle}</strong>
             <small className="mt-1 block truncate text-[8px] text-muted">{previewMeta}</small>
           </div>
@@ -174,6 +180,26 @@ export function CreateEvent() {
           onChange={(e) => setTitle(e.target.value)}
         />
         {errors.title && <p className="-mt-2 text-sm text-[#a34c39]">{errors.title}</p>}
+
+        <label className="grid gap-2 text-[11px] font-bold text-[#6f6259]">
+          <span className="flex items-baseline justify-between gap-2">
+            <span>Category</span>
+            <em className="text-[8px] font-medium not-italic text-[#a6978d]">Required</em>
+          </span>
+          <select
+            value={category}
+            className="w-full appearance-none rounded-[14px] border border-orange/35 bg-white/90 px-3.5 py-3.5 text-[13px] font-normal text-ink outline-none shadow-[0_7px_20px_rgba(99,59,46,0.055)] focus:border-orange focus:shadow-[0_0_0_3px_rgba(198,124,78,0.1)]"
+            onChange={(e) => setCategory(e.target.value as Category | '')}
+          >
+            <option value="">Select a category</option>
+            {CATEGORIES.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        {errors.category && <p className="-mt-2 text-sm text-[#a34c39]">{errors.category}</p>}
 
         <label className="grid gap-2 text-[11px] font-bold text-[#6f6259]">
           <span className="flex items-baseline justify-between gap-2">

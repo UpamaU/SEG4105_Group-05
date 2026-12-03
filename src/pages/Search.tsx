@@ -2,12 +2,21 @@
  * Search tab: filter events by title, description, or location.
  */
 import { useEffect, useState } from 'react'
+import {
+  CategoryChips,
+  type CategoryFilter,
+} from '../components/CategoryChips'
 import { EmptyState } from '../components/EmptyState'
 import { EventCard } from '../components/EventCard'
 import { RefreshButton } from '../components/RefreshButton'
 import { Skeleton } from '../components/Skeleton'
 import { usePageRefresh } from '../components/usePageRefresh'
-import { getEvents, searchEvents, type Event } from '../lib/api'
+import { getEvents, searchEvents, type Category, type Event } from '../lib/api'
+
+/** Converts the chip selection into an optional API category filter. */
+function categoryParam(filter: CategoryFilter): Category | undefined {
+  return filter === 'All' ? undefined : filter
+}
 
 /** Returns today's date as YYYY-MM-DD in local time. */
 function todayStamp() {
@@ -31,12 +40,15 @@ function SearchIcon() {
 export function Search() {
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<CategoryFilter>('All')
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const trimmed = query.trim()
-    const request = trimmed === '' ? getEvents() : searchEvents(query)
+    const filter = categoryParam(category)
+    const request =
+      trimmed === '' ? getEvents(filter) : searchEvents(query, filter)
     request
       .then((list) => {
         const today = todayStamp()
@@ -50,7 +62,13 @@ export function Search() {
         setLoading(false)
         finishRefresh(err)
       })
-  }, [query, refreshKey, finishRefresh])
+  }, [query, category, refreshKey, finishRefresh])
+
+  /** Updates the category chip and shows loading while results refetch. */
+  function handleCategorySelect(next: CategoryFilter) {
+    setLoading(true)
+    setCategory(next)
+  }
 
   return (
     <main className="min-h-full bg-linear-to-b from-white to-[#fafafa] px-[22px] pt-[calc(max(env(safe-area-inset-top),0.25rem)+4px)] pb-8">
@@ -80,7 +98,11 @@ export function Search() {
         />
       </label>
 
-      <div className="mt-4 mb-6 flex items-center justify-between">
+      <div className="mt-4 mb-4">
+        <CategoryChips selected={category} onSelect={handleCategorySelect} />
+      </div>
+
+      <div className="mb-6 flex items-center justify-between">
         <strong className="text-[13px] text-ink">
           {loading ? '…' : `${events.length} event${events.length === 1 ? '' : 's'}`}
         </strong>
@@ -99,7 +121,7 @@ export function Search() {
         <EmptyState
           icon={<SearchIcon />}
           message="No events found"
-          description="Try a different search."
+          description="Try a different search or category."
         />
       )}
 

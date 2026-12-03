@@ -228,7 +228,7 @@ export function EventDetail() {
           aria-hidden="true"
         />
         <span className="absolute bottom-[83px] left-[22px] z-2 rounded-full bg-white/20 px-2.5 py-1.5 text-[10px] font-bold tracking-[0.1em] uppercase backdrop-blur-sm">
-          Campus
+          {event.category}
         </span>
         <h1 className="absolute right-[22px] bottom-[23px] left-[22px] z-2 max-w-[330px] text-[35px] leading-[1.08] font-extrabold tracking-[-0.05em]">
           {event.title}

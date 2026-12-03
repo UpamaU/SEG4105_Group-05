@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getSpotsLeft, type Event } from '../lib/api'
+import { CategoryTag } from './CategoryTag'
 
 /** Formats YYYY-MM-DD into a compact cover label like DEC 04. */
 function shortDateLabel(date: string): string {
@@ -46,6 +47,7 @@ export function EventCard({ event }: { event: Event }) {
       </div>
 
       <div className="min-w-0 flex-1 text-left">
+        <CategoryTag category={event.category} />
         <h2 className="truncate text-[15px] font-extrabold tracking-[-0.02em] text-ink">
           {event.title}
         </h2>

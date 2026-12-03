@@ -7,13 +7,20 @@ import {
   rsvps,
   studentUser,
   users,
+  type Category,
   type CreateEventInput,
   type Event,
   type Rsvp,
   type User,
 } from './mockData'
 
-export type { CreateEventInput, Event, Rsvp, User }
+export type { Category, CreateEventInput, Event, Rsvp, User }
+export { CATEGORIES } from './mockData'
+
+/** Returns true when no category filter is set or the event matches it. */
+function matchesCategory(event: Event, category?: Category): boolean {
+  return !category || event.category === category
+}
 
 /** Returns a user by id, or undefined if missing. */
 export async function getUserById(id: string): Promise<User | undefined> {
@@ -25,9 +32,9 @@ export async function getUserForRole(role: 'student' | 'club'): Promise<User> {
   return role === 'club' ? clubUser : studentUser
 }
 
-/** Returns every event. */
-export async function getEvents(): Promise<Event[]> {
-  return [...events]
+/** Returns every event, optionally filtered by category. */
+export async function getEvents(category?: Category): Promise<Event[]> {
+  return events.filter((event) => matchesCategory(event, category))
 }
 
 /** Returns open spots for an event (capacity minus RSVPs). */
@@ -45,11 +52,18 @@ export async function getEventById(id: string): Promise<Event | undefined> {
   return events.find((event) => event.id === id)
 }
 
-/** Returns events whose title, description, or location match the query. */
-export async function searchEvents(query: string): Promise<Event[]> {
+/**
+ * Returns events whose title, description, or location match the query,
+ * optionally filtered by category.
+ */
+export async function searchEvents(
+  query: string,
+  category?: Category,
+): Promise<Event[]> {
   const q = query.trim().toLowerCase()
-  if (!q) return [...events]
   return events.filter((event) => {
+    if (!matchesCategory(event, category)) return false
+    if (!q) return true
     const haystack = `${event.title} ${event.description} ${event.location}`
     return haystack.toLowerCase().includes(q)
   })

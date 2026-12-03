@@ -9,6 +9,18 @@ export type User = {
   role: 'student' | 'club'
 }
 
+/** Campus event categories used for tags and filters. */
+export type Category = 'Social' | 'Academic' | 'Sports' | 'Career' | 'Arts'
+
+/** Ordered list of every category for selects and chip rows. */
+export const CATEGORIES: Category[] = [
+  'Social',
+  'Academic',
+  'Sports',
+  'Career',
+  'Arts',
+]
+
 export type Event = {
   id: string
   title: string
@@ -18,6 +30,7 @@ export type Event = {
   location: string
   capacity: number
   clubId: string
+  category: Category
 }
 
 export type Rsvp = {
@@ -36,6 +49,7 @@ export type CreateEventInput = {
   time: string
   location: string
   capacity: number
+  category: Category
 }
 
 /** Student used as the current user for RSVPs and tickets. */
@@ -56,7 +70,7 @@ export const clubUser: User = {
 
 export const users: User[] = [studentUser, clubUser]
 
-/** Six sample campus events with mixed dates, places, and sizes. */
+/** Six sample campus events with mixed dates, places, sizes, and categories. */
 export const events: Event[] = [
   {
     id: 'event-1',
@@ -67,6 +81,7 @@ export const events: Event[] = [
     location: 'UCU Agora',
     capacity: 80,
     clubId: clubUser.id,
+    category: 'Social',
   },
   {
     id: 'event-2',
@@ -77,6 +92,7 @@ export const events: Event[] = [
     location: 'STEM 011',
     capacity: 24,
     clubId: clubUser.id,
+    category: 'Academic',
   },
   {
     id: 'event-3',
@@ -87,6 +103,7 @@ export const events: Event[] = [
     location: 'Morisset Library',
     capacity: 120,
     clubId: clubUser.id,
+    category: 'Academic',
   },
   {
     id: 'event-4',
@@ -97,6 +114,7 @@ export const events: Event[] = [
     location: 'Tabaret Lawn',
     capacity: 200,
     clubId: clubUser.id,
+    category: 'Sports',
   },
   {
     id: 'event-5',
@@ -107,6 +125,7 @@ export const events: Event[] = [
     location: 'SITE C0136',
     capacity: 40,
     clubId: clubUser.id,
+    category: 'Social',
   },
   {
     id: 'event-6',
@@ -117,6 +136,7 @@ export const events: Event[] = [
     location: 'CRX C140',
     capacity: 60,
     clubId: clubUser.id,
+    category: 'Arts',
   },
 ]
 

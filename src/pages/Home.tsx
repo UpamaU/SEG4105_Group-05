@@ -3,13 +3,22 @@
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  CategoryChips,
+  type CategoryFilter,
+} from '../components/CategoryChips'
 import { EmptyState } from '../components/EmptyState'
 import { EventCard } from '../components/EventCard'
 import { RefreshButton } from '../components/RefreshButton'
 import { Skeleton } from '../components/Skeleton'
 import { usePageRefresh } from '../components/usePageRefresh'
-import { getEvents, type Event } from '../lib/api'
+import { getEvents, type Category, type Event } from '../lib/api'
 import heroImage from '../assets/hero.png'
+
+/** Converts the chip selection into an optional API category filter. */
+function categoryParam(filter: CategoryFilter): Category | undefined {
+  return filter === 'All' ? undefined : filter
+}
 
 /** Returns today's date as YYYY-MM-DD in local time. */
 function todayStamp() {
@@ -52,11 +61,12 @@ function SparkIcon() {
 /** Loads upcoming events soonest first and lists them as cards. */
 export function Home() {
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
+  const [category, setCategory] = useState<CategoryFilter>('All')
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    getEvents()
+    getEvents(categoryParam(category))
       .then((all) => {
         const today = todayStamp()
         const upcoming = all
@@ -70,7 +80,13 @@ export function Home() {
         setLoading(false)
         finishRefresh(err)
       })
-  }, [refreshKey, finishRefresh])
+  }, [category, refreshKey, finishRefresh])
+
+  /** Updates the category chip and shows loading while results refetch. */
+  function handleCategorySelect(next: CategoryFilter) {
+    setLoading(true)
+    setCategory(next)
+  }
 
   const featured = events[0] ?? null
 
@@ -144,6 +160,10 @@ export function Home() {
             )}
           </div>
 
+          <div className="mt-3.5 mb-2">
+            <CategoryChips selected={category} onSelect={handleCategorySelect} />
+          </div>
+
           {loading && (
             <div className="mt-[11px] grid gap-2.5" aria-label="Loading events">
               <Skeleton />
@@ -156,7 +176,7 @@ export function Home() {
             <EmptyState
               icon={<SparkIcon />}
               message="Nothing here yet"
-              description="Check back soon for more campus events."
+              description="Try another category for more campus events."
             />
           )}
 

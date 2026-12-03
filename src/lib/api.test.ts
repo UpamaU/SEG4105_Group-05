@@ -1,15 +1,17 @@
 /**
- * Unit tests for mock API helpers, focused on cancelRegistration.
+ * Unit tests for mock API helpers: cancelRegistration and category filters.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   cancelRegistration,
   checkInTicket,
+  getEvents,
   getMyTickets,
   getSpotsLeft,
   registerForEvent,
+  searchEvents,
 } from './api'
-import { rsvps } from './mockData'
+import { events, rsvps } from './mockData'
 
 /** Clears shared in-memory RSVPs between tests. */
 function resetRsvps() {
@@ -46,5 +48,43 @@ describe('cancelRegistration', () => {
       'Checked-in tickets cannot be cancelled',
     )
     expect(rsvps.some((item) => item.id === rsvp.id)).toBe(true)
+  })
+})
+
+describe('getEvents category filter', () => {
+  it('returns only events in the matching category', async () => {
+    const result = await getEvents('Academic')
+    expect(result.length).toBeGreaterThan(0)
+    expect(result.every((event) => event.category === 'Academic')).toBe(true)
+  })
+
+  it('returns every event when no category is provided (All)', async () => {
+    const result = await getEvents()
+    expect(result).toHaveLength(events.length)
+  })
+
+  it('returns an empty list when no events match the category', async () => {
+    const result = await getEvents('Career')
+    expect(result).toEqual([])
+  })
+})
+
+describe('searchEvents category filter', () => {
+  it('returns only matching-category events for a query', async () => {
+    const result = await searchEvents('night', 'Social')
+    expect(result).toHaveLength(1)
+    expect(result[0]?.title).toBe('Board Game Night')
+    expect(result.every((event) => event.category === 'Social')).toBe(true)
+  })
+
+  it('returns query matches across all categories when none is provided', async () => {
+    const result = await searchEvents('campus')
+    expect(result.length).toBeGreaterThan(0)
+    expect(result.some((event) => event.category === 'Sports')).toBe(true)
+  })
+
+  it('returns an empty list when the query and category have no matches', async () => {
+    const result = await searchEvents('mixer', 'Sports')
+    expect(result).toEqual([])
   })
 })

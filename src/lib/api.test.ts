@@ -1,12 +1,16 @@
 /**
- * Unit tests for mock API helpers: cancelRegistration, saved events, and category filters.
+ * Unit tests for mock API helpers: cancelRegistration, saved events, category filters,
+ * and club attendee / check-in helpers.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   cancelRegistration,
   checkInTicket,
+  getAttendeesForEvent,
+  getCheckInCounts,
   getEvents,
   getMyTickets,
+  getRecentCheckIns,
   getSavedEvents,
   getSpotsLeft,
   isEventSaved,
@@ -132,5 +136,107 @@ describe('searchEvents category filter', () => {
   it('returns an empty list when the query and category have no matches', async () => {
     const result = await searchEvents('mixer', 'Sports')
     expect(result).toEqual([])
+  })
+})
+
+describe('club attendee tracking', () => {
+  beforeEach(() => {
+    resetRsvps()
+  })
+
+  it('getAttendeesForEvent returns RSVPs with student names for clubs', async () => {
+    const rsvp = await registerForEvent('event-1')
+    rsvps.push({
+      id: 'rsvp-other',
+      eventId: 'event-1',
+      userId: 'user-student-2',
+      ticketCode: 'TCK-other-1',
+      checkedIn: true,
+      checkedInAt: '2026-12-02T18:00:00.000Z',
+    })
+
+    const attendees = await getAttendeesForEvent('event-1', 'club')
+
+    expect(attendees).toHaveLength(2)
+    expect(attendees).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          studentName: 'Maya Chen',
+          ticketCode: rsvp.ticketCode,
+          checkedIn: false,
+          checkedInAt: null,
+        }),
+        expect.objectContaining({
+          studentName: 'Avery Patel',
+          ticketCode: 'TCK-other-1',
+          checkedIn: true,
+        }),
+      ]),
+    )
+  })
+
+  it('getCheckInCounts returns checked-in and total for clubs', async () => {
+    await registerForEvent('event-2')
+    rsvps.push({
+      id: 'rsvp-checked',
+      eventId: 'event-2',
+      userId: 'user-student-3',
+      ticketCode: 'TCK-checked-1',
+      checkedIn: true,
+      checkedInAt: '2026-12-02T18:30:00.000Z',
+    })
+
+    await expect(getCheckInCounts('event-2', 'club')).resolves.toEqual({
+      checkedIn: 1,
+      total: 2,
+    })
+  })
+
+  it('getRecentCheckIns returns latest check-ins with student and event names', async () => {
+    const first = await registerForEvent('event-1')
+    rsvps.push({
+      id: 'rsvp-older',
+      eventId: 'event-3',
+      userId: 'user-student-4',
+      ticketCode: 'TCK-older-1',
+      checkedIn: true,
+      checkedInAt: '2026-12-01T10:00:00.000Z',
+    })
+    await checkInTicket(first.ticketCode)
+
+    const recent = await getRecentCheckIns(1, 'club')
+
+    expect(recent).toHaveLength(1)
+    expect(recent[0]).toEqual(
+      expect.objectContaining({
+        studentName: 'Maya Chen',
+        eventTitle: 'Welcome Mixer',
+        ticketCode: first.ticketCode,
+      }),
+    )
+  })
+
+  it('checkInTicket returns the student name', async () => {
+    const rsvp = await registerForEvent('event-4')
+    const result = await checkInTicket(rsvp.ticketCode)
+    expect(result.studentName).toBe('Maya Chen')
+    expect(result.checkedIn).toBe(true)
+  })
+
+  it('throws a clear error when a student calls club-only helpers', async () => {
+    await registerForEvent('event-1')
+
+    await expect(getAttendeesForEvent('event-1', 'student')).rejects.toThrow(
+      'Only clubs can access attendee check-in data',
+    )
+    await expect(getCheckInCounts('event-1', 'student')).rejects.toThrow(
+      'Only clubs can access attendee check-in data',
+    )
+    await expect(getRecentCheckIns(5, 'student')).rejects.toThrow(
+      'Only clubs can access attendee check-in data',
+    )
+    await expect(getAttendeesForEvent('event-1', null)).rejects.toThrow(
+      'Only clubs can access attendee check-in data',
+    )
   })
 })

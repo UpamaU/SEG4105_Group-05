@@ -18,6 +18,38 @@ import {
 export type { Category, CreateEventInput, Event, Rsvp, User }
 export { CATEGORIES } from './mockData'
 
+/** One RSVP row enriched with the student's display name for club lists. */
+export type Attendee = {
+  studentName: string
+  ticketCode: string
+  checkedIn: boolean
+  checkedInAt: string | null
+}
+
+/** Checked-in vs total RSVP counts for a single event. */
+export type CheckInCounts = {
+  checkedIn: number
+  total: number
+}
+
+/** Latest door check-in with student and event labels. */
+export type RecentCheckIn = {
+  studentName: string
+  eventTitle: string
+  checkedInAt: string
+  ticketCode: string
+}
+
+/** checkInTicket result: RSVP fields plus the student's name. */
+export type CheckInResult = Rsvp & { studentName: string }
+
+/** Throws when a student (or missing role) tries to use club-only APIs. */
+function requireClub(role: 'student' | 'club' | null | undefined) {
+  if (role !== 'club') {
+    throw new Error('Only clubs can access attendee check-in data')
+  }
+}
+
 /** Returns true when no category filter is set or the event matches it. */
 function matchesCategory(event: Event, category?: Category): boolean {
   return !category || event.category === category
@@ -128,7 +160,7 @@ export async function createEvent(data: CreateEventInput): Promise<Event> {
 }
 
 /** Marks a ticket checked in by code. Duplicate check-ins are rejected. */
-export async function checkInTicket(code: string): Promise<Rsvp> {
+export async function checkInTicket(code: string): Promise<CheckInResult> {
   const rsvp = rsvps.find((item) => item.ticketCode === code)
   if (!rsvp) {
     throw new Error('Ticket not found')
@@ -138,7 +170,77 @@ export async function checkInTicket(code: string): Promise<Rsvp> {
   }
   rsvp.checkedIn = true
   rsvp.checkedInAt = new Date().toISOString()
-  return rsvp
+  const student = users.find((user) => user.id === rsvp.userId)
+  return { ...rsvp, studentName: student?.name ?? 'Unknown student' }
+}
+
+/** Returns RSVPs for an event with student names (club only). */
+export async function getAttendeesForEvent(
+  eventId: string,
+  role: 'student' | 'club' | null,
+): Promise<Attendee[]> {
+  requireClub(role)
+  const event = events.find((item) => item.id === eventId)
+  if (!event) {
+    throw new Error('Event not found')
+  }
+
+  return rsvps
+    .filter((rsvp) => rsvp.eventId === eventId)
+    .map((rsvp) => {
+      const student = users.find((user) => user.id === rsvp.userId)
+      return {
+        studentName: student?.name ?? 'Unknown student',
+        ticketCode: rsvp.ticketCode,
+        checkedIn: rsvp.checkedIn,
+        checkedInAt: rsvp.checkedInAt,
+      }
+    })
+}
+
+/** Returns checked-in and total RSVP counts for an event (club only). */
+export async function getCheckInCounts(
+  eventId: string,
+  role: 'student' | 'club' | null,
+): Promise<CheckInCounts> {
+  requireClub(role)
+  const event = events.find((item) => item.id === eventId)
+  if (!event) {
+    throw new Error('Event not found')
+  }
+
+  const forEvent = rsvps.filter((rsvp) => rsvp.eventId === eventId)
+  return {
+    checkedIn: forEvent.filter((rsvp) => rsvp.checkedIn).length,
+    total: forEvent.length,
+  }
+}
+
+/** Returns the latest check-ins across events with names (club only). */
+export async function getRecentCheckIns(
+  limit: number,
+  role: 'student' | 'club' | null,
+): Promise<RecentCheckIn[]> {
+  requireClub(role)
+
+  return rsvps
+    .filter((rsvp) => rsvp.checkedIn && rsvp.checkedInAt)
+    .slice()
+    .sort((a, b) => (b.checkedInAt ?? '').localeCompare(a.checkedInAt ?? ''))
+    .slice(0, Math.max(0, limit))
+    .flatMap((rsvp) => {
+      const student = users.find((user) => user.id === rsvp.userId)
+      const event = events.find((item) => item.id === rsvp.eventId)
+      if (!event || !rsvp.checkedInAt) return []
+      return [
+        {
+          studentName: student?.name ?? 'Unknown student',
+          eventTitle: event.title,
+          checkedInAt: rsvp.checkedInAt,
+          ticketCode: rsvp.ticketCode,
+        },
+      ]
+    })
 }
 
 /** Removes the current student's RSVP, freeing a spot. Checked-in tickets stay. */

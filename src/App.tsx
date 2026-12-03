@@ -5,6 +5,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ToastProvider } from './components/Toast'
 import { AppLayout } from './layouts/AppLayout'
 import { PhoneFrame } from './layouts/PhoneFrame'
+import { Attendees } from './pages/Attendees'
 import { Calendar } from './pages/Calendar'
 import { CreateEvent } from './pages/CreateEvent'
 import { EventDetail } from './pages/EventDetail'
@@ -32,6 +33,7 @@ export default function App() {
               <Route path="/search" element={<Search />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/event/:id" element={<EventDetail />} />
+              <Route path="/event/:id/attendees" element={<Attendees />} />
               <Route path="/ticket/:id" element={<Ticket />} />
               <Route path="/tickets" element={<MyTickets />} />
               <Route path="/saved" element={<Saved />} />

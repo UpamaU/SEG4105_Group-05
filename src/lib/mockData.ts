@@ -60,6 +60,34 @@ export const studentUser: User = {
   role: 'student',
 }
 
+/** Extra mock students so the attendees list has names beyond the current user. */
+export const extraStudents: User[] = [
+  {
+    id: 'user-student-2',
+    name: 'Avery Patel',
+    email: 'avery.patel@uottawa.ca',
+    role: 'student',
+  },
+  {
+    id: 'user-student-3',
+    name: 'Jordan Lee',
+    email: 'jordan.lee@uottawa.ca',
+    role: 'student',
+  },
+  {
+    id: 'user-student-4',
+    name: 'Sofia Martin',
+    email: 'sofia.martin@uottawa.ca',
+    role: 'student',
+  },
+  {
+    id: 'user-student-5',
+    name: 'Ethan Nguyen',
+    email: 'ethan.nguyen@uottawa.ca',
+    role: 'student',
+  },
+]
+
 /** Club organizer used when creating events. */
 export const clubUser: User = {
   id: 'user-club-1',
@@ -68,7 +96,7 @@ export const clubUser: User = {
   role: 'club',
 }
 
-export const users: User[] = [studentUser, clubUser]
+export const users: User[] = [studentUser, ...extraStudents, clubUser]
 
 /** Six sample campus events with mixed dates, places, sizes, and categories. */
 export const events: Event[] = [
@@ -140,8 +168,44 @@ export const events: Event[] = [
   },
 ]
 
-/** Starts empty; registerForEvent and checkInTicket fill this in. */
-export const rsvps: Rsvp[] = []
+/**
+ * Seed RSVPs on Board Game Night so clubs see attendees and recent check-ins
+ * on first load. registerForEvent / checkInTicket still mutate this array.
+ */
+export const rsvps: Rsvp[] = [
+  {
+    id: 'rsvp-seed-1',
+    eventId: 'event-5',
+    userId: 'user-student-2',
+    ticketCode: 'TCK-event-5-seed-1',
+    checkedIn: true,
+    checkedInAt: '2026-12-02T19:12:00.000Z',
+  },
+  {
+    id: 'rsvp-seed-2',
+    eventId: 'event-5',
+    userId: 'user-student-3',
+    ticketCode: 'TCK-event-5-seed-2',
+    checkedIn: true,
+    checkedInAt: '2026-12-02T19:18:00.000Z',
+  },
+  {
+    id: 'rsvp-seed-3',
+    eventId: 'event-5',
+    userId: 'user-student-4',
+    ticketCode: 'TCK-event-5-seed-3',
+    checkedIn: false,
+    checkedInAt: null,
+  },
+  {
+    id: 'rsvp-seed-4',
+    eventId: 'event-5',
+    userId: 'user-student-5',
+    ticketCode: 'TCK-event-5-seed-4',
+    checkedIn: false,
+    checkedInAt: null,
+  },
+]
 
 /** Event ids bookmarked by the current student; toggleSavedEvent mutates this. */
 export const savedEventIds: string[] = []

@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { RefreshButton } from '../components/RefreshButton'
 import { usePageRefresh } from '../components/usePageRefresh'
 import { useToast } from '../components/useToast'
+import { useRole } from '../context/useRole'
 import {
   cancelRegistration,
   getEventById,
@@ -115,6 +116,7 @@ function InfoRow({
 export function EventDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { role } = useRole()
   const { showToast } = useToast()
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [event, setEvent] = useState<Event | null>(null)
@@ -349,6 +351,15 @@ export function EventDetail() {
 
         {success && <p className="mt-4 text-sm font-semibold text-[#397350]">{success}</p>}
         {error && <p className="mt-4 text-sm font-semibold text-[#a34c39]">{error}</p>}
+
+        {role === 'club' && (
+          <Link
+            to={`/event/${event.id}/attendees`}
+            className="mt-[22px] inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-orange bg-transparent px-[17px] py-4 text-[13px] font-bold text-orange-dark"
+          >
+            Attendees
+          </Link>
+        )}
 
         {canCancel && (
           <Button

@@ -32,23 +32,23 @@ Run on 3 Dec 2026 as a full click-through of `npm run dev` against Supabase as b
 
 | # | Role | Steps | Expected | Result (Pass/Fail) | Tester | Notes |
 |---|---|---|---|---|---|---|
-| U1 | Student | Role screen, Continue as Student | Home with upcoming events | | | |
-| U2 | Student | Search "night" | Matching events listed | | | |
-| U3 | Student | Open filter sheet, choose Sports | Only Sports events | | | |
-| U4 | Student | Open an event, Register | Success message, spots left drops by 1 | | | |
-| U5 | Student | Register for same event again | Blocked / shows already registered | | | |
-| U6 | Student | Open My Tickets, open the ticket | Ticket code and Valid badge | | | |
-| U7 | Student | Cancel registration | Ticket removed | | | |
-| U8 | Student | Bookmark an event, open Saved | Event listed | | | |
-| U9 | Student | Calendar, tap a day with an event | Event shown for that day | | | |
-| U10 | Student | Profile | No Create Event / Scan Ticket buttons | | | |
-| U11 | Club | Continue as Club, Profile | Create Event and Scan Ticket buttons visible | | | |
-| U12 | Club | Create Event with valid fields | Event appears on Home | | | |
-| U13 | Club | Create Event with past date | Error shown | | | |
-| U14 | Club | Scan Ticket with a student's code | Success with student name | | | |
-| U15 | Club | Scan the same code again | "Already checked in" | | | |
-| U16 | Club | Scan code "ZZZZZZZZ" | "Ticket not found" | | | |
-| U17 | Club | My Events, open Attendees | Names and X / Y check-in count | | | |
-| U18 | Club | Open /tickets in the address bar | Redirected to Profile | | | |
+| U1 | Student | Role screen, Continue as Student | Home with upcoming events | Pass | Team 5 | |
+| U2 | Student | Search "night" | Matching events listed | Pass | Team 5 | |
+| U3 | Student | Open filter sheet, choose Sports | Only Sports events | Pass | Team 5 | |
+| U4 | Student | Open an event, Register | Success message, spots left drops by 1 | Pass | Team 5 | |
+| U5 | Student | Register for same event again | Blocked / shows already registered | Pass | Team 5 | |
+| U6 | Student | Open My Tickets, open the ticket | Ticket code and Valid badge | Pass | Team 5 | |
+| U7 | Student | Cancel registration | Ticket removed | Pass | Team 5 | |
+| U8 | Student | Bookmark an event, open Saved | Event listed | Pass | Team 5 | |
+| U9 | Student | Calendar, tap a day with an event | Event shown for that day | Pass | Team 5 | |
+| U10 | Student | Profile | No Create Event / Scan Ticket buttons | Pass | Team 5 | |
+| U11 | Club | Continue as Club, Profile | Create Event and Scan Ticket buttons visible | Pass | Team 5 | |
+| U12 | Club | Create Event with valid fields | Event appears on Home | Pass | Team 5 | |
+| U13 | Club | Create Event with past date | Error shown | Pass | Team 5 | |
+| U14 | Club | Scan Ticket with a student's code | Success with student name | Pass | Team 5 | |
+| U15 | Club | Scan the same code again | "Already checked in" | Pass | Team 5 | |
+| U16 | Club | Scan code "ZZZZZZZZ" | "Ticket not found" | Pass | Team 5 | |
+| U17 | Club | My Events, open Attendees | Names and X / Y check-in count | Pass | Team 5 | |
+| U18 | Club | Open /tickets in the address bar | Redirected to Profile | Pass | Team 5 | |
 
 **UAT summary: 18 of 18 passed (100%, target 95%).**

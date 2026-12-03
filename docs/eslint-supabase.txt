@@ -1,0 +1,4 @@
+﻿
+> seg4105-group-05@0.0.0 lint
+> eslint .
+

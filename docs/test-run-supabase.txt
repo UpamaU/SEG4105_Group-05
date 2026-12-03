@@ -1,0 +1,13 @@
+﻿
+> seg4105-group-05@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/mbelk/Documents/Repos/SEG4105_Group-05
+
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  11:36:02
+   Duration  4.52s (tests 95%, import 3%, transform 2%)
+

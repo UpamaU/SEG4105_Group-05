@@ -1,5 +1,7 @@
 # Database Requirements
 
+> **Status:** implemented. The SQL is in `/sql` and `src/lib/api.ts` now uses Supabase. Differences from this checklist: IDs are uuids, and events use separate `event_date` and `event_time` columns instead of `starts_at`. Rules are enforced in `register_for_event()` / `check_in_ticket()` and in the API layer.
+
 This document describes what the Supabase database must support for the campus events app (Gather). It is the checklist for replacing the in-memory mock data in `src/lib/api.ts` with real queries.
 
 **Related docs:** [Software Components](COMPONENTS.md) · [System Architecture](ARCHITECTURE.md) · [Development Methodology](METHODOLOGY.md)

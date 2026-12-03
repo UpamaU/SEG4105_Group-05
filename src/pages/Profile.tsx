@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { RefreshButton } from '../components/RefreshButton'
 import { usePageRefresh } from '../components/usePageRefresh'
 import { useRole } from '../context/useRole'
-import { getMyTickets, getUserForRole, type User } from '../lib/api'
+import { getMyTickets, getSavedEvents, getUserForRole, type User } from '../lib/api'
 
 /** Builds initials from a display name. */
 function initials(name: string) {
@@ -28,6 +28,20 @@ function TicketIcon() {
         strokeWidth="2"
       />
       <path d="M12 6v10" stroke="currentColor" strokeWidth="2" strokeDasharray="2 3" />
+    </svg>
+  )
+}
+
+/** Bookmark glyph for the Saved row. */
+function BookmarkIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }
@@ -63,6 +77,7 @@ export function Profile() {
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [loadedUser, setLoadedUser] = useState<User | null>(null)
   const [loadedTicketCount, setLoadedTicketCount] = useState(0)
+  const [savedCount, setSavedCount] = useState(0)
   const user = role ? loadedUser : null
   const ticketCount = role === 'student' ? loadedTicketCount : 0
 
@@ -74,8 +89,9 @@ export function Profile() {
       role === 'student'
         ? getMyTickets().then((list) => setLoadedTicketCount(list.length))
         : Promise.resolve()
+    const savedPromise = getSavedEvents().then((list) => setSavedCount(list.length))
 
-    Promise.all([userPromise, ticketsPromise])
+    Promise.all([userPromise, ticketsPromise, savedPromise])
       .then(() => finishRefresh())
       .catch((err) => finishRefresh(err))
   }, [role, refreshKey, finishRefresh])
@@ -131,6 +147,27 @@ export function Profile() {
           </span>
           <span className="grid size-[25px] place-items-center rounded-full bg-[#f0f1f5] text-[11px] font-bold text-ink">
             {ticketCount}
+          </span>
+          <ChevronIcon />
+        </Link>
+
+        <Link
+          to="/saved"
+          className="grid w-full grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
+        >
+          <span className="grid size-11 place-items-center rounded-[13px] border border-orange/35 bg-white text-orange-dark">
+            <BookmarkIcon />
+          </span>
+          <span>
+            <strong className="block text-sm text-ink">Saved</strong>
+            <small className="mt-0.5 block text-[10px] text-muted">
+              {savedCount
+                ? `${savedCount} event${savedCount === 1 ? '' : 's'} bookmarked`
+                : 'Events you bookmarked'}
+            </small>
+          </span>
+          <span className="grid size-[25px] place-items-center rounded-full bg-[#f0f1f5] text-[11px] font-bold text-ink">
+            {savedCount}
           </span>
           <ChevronIcon />
         </Link>

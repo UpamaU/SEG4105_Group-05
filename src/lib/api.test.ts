@@ -1,5 +1,5 @@
 /**
- * Unit tests for mock API helpers: cancelRegistration and category filters.
+ * Unit tests for mock API helpers: cancelRegistration, saved events, and category filters.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -7,15 +7,23 @@ import {
   checkInTicket,
   getEvents,
   getMyTickets,
+  getSavedEvents,
   getSpotsLeft,
+  isEventSaved,
   registerForEvent,
   searchEvents,
+  toggleSavedEvent,
 } from './api'
-import { events, rsvps } from './mockData'
+import { events, rsvps, savedEventIds } from './mockData'
 
 /** Clears shared in-memory RSVPs between tests. */
 function resetRsvps() {
   rsvps.length = 0
+}
+
+/** Clears shared in-memory bookmarks between tests. */
+function resetSaved() {
+  savedEventIds.length = 0
 }
 
 describe('cancelRegistration', () => {
@@ -48,6 +56,44 @@ describe('cancelRegistration', () => {
       'Checked-in tickets cannot be cancelled',
     )
     expect(rsvps.some((item) => item.id === rsvp.id)).toBe(true)
+  })
+})
+
+describe('saved events', () => {
+  beforeEach(() => {
+    resetSaved()
+  })
+
+  it('saves an event and reports it as saved', async () => {
+    const saved = await toggleSavedEvent('event-2')
+
+    expect(saved).toBe(true)
+    expect(await isEventSaved('event-2')).toBe(true)
+    const list = await getSavedEvents()
+    expect(list.map((event) => event.id)).toEqual(['event-2'])
+  })
+
+  it('unsaves an event and removes it from the saved list', async () => {
+    await toggleSavedEvent('event-1')
+    const removed = await toggleSavedEvent('event-1')
+
+    expect(removed).toBe(false)
+    expect(await isEventSaved('event-1')).toBe(false)
+    expect(await getSavedEvents()).toEqual([])
+  })
+
+  it('throws when toggling or checking an unknown event id', async () => {
+    await expect(toggleSavedEvent('event-missing')).rejects.toThrow('Event not found')
+    await expect(isEventSaved('event-missing')).rejects.toThrow('Event not found')
+  })
+
+  it('returns saved events soonest first', async () => {
+    await toggleSavedEvent('event-6')
+    await toggleSavedEvent('event-2')
+    await toggleSavedEvent('event-4')
+
+    const list = await getSavedEvents()
+    expect(list.map((event) => event.id)).toEqual(['event-4', 'event-2', 'event-6'])
   })
 })
 

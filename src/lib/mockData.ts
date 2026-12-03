@@ -142,3 +142,6 @@ export const events: Event[] = [
 
 /** Starts empty; registerForEvent and checkInTicket fill this in. */
 export const rsvps: Rsvp[] = []
+
+/** Event ids bookmarked by the current student; toggleSavedEvent mutates this. */
+export const savedEventIds: string[] = []

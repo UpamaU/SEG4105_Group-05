@@ -12,6 +12,7 @@ import { Home } from './pages/Home'
 import { MyTickets } from './pages/MyTickets'
 import { Profile } from './pages/Profile'
 import { RoleSelect } from './pages/RoleSelect'
+import { Saved } from './pages/Saved'
 import { ScanTicket } from './pages/ScanTicket'
 import { Search } from './pages/Search'
 import { Splash } from './pages/Splash'
@@ -33,6 +34,7 @@ export default function App() {
               <Route path="/event/:id" element={<EventDetail />} />
               <Route path="/ticket/:id" element={<Ticket />} />
               <Route path="/tickets" element={<MyTickets />} />
+              <Route path="/saved" element={<Saved />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/create-event" element={<CreateEvent />} />
               <Route path="/scan" element={<ScanTicket />} />

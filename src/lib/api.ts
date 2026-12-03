@@ -5,6 +5,7 @@ import {
   clubUser,
   events,
   rsvps,
+  savedEventIds,
   studentUser,
   users,
   type Category,
@@ -156,4 +157,40 @@ export async function cancelRegistration(rsvpId: string): Promise<void> {
   }
 
   rsvps.splice(index, 1)
+}
+
+/** Returns whether the current student has bookmarked this event. */
+export async function isEventSaved(eventId: string): Promise<boolean> {
+  const event = events.find((item) => item.id === eventId)
+  if (!event) {
+    throw new Error('Event not found')
+  }
+  return savedEventIds.includes(eventId)
+}
+
+/** Toggles a bookmark for the current student and returns the new saved state. */
+export async function toggleSavedEvent(eventId: string): Promise<boolean> {
+  const event = events.find((item) => item.id === eventId)
+  if (!event) {
+    throw new Error('Event not found')
+  }
+
+  const index = savedEventIds.indexOf(eventId)
+  if (index === -1) {
+    savedEventIds.push(eventId)
+    return true
+  }
+
+  savedEventIds.splice(index, 1)
+  return false
+}
+
+/** Returns bookmarked events for the current student, soonest first. */
+export async function getSavedEvents(): Promise<Event[]> {
+  return savedEventIds
+    .flatMap((eventId) => {
+      const event = events.find((item) => item.id === eventId)
+      return event ? [event] : []
+    })
+    .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
 }

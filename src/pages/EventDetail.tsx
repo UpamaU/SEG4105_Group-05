@@ -14,7 +14,9 @@ import {
   getMyTickets,
   getSpotsLeft,
   getUserById,
+  isEventSaved,
   registerForEvent,
+  toggleSavedEvent,
   type Event,
 } from '../lib/api'
 
@@ -28,6 +30,21 @@ function BackIcon() {
         strokeWidth="2.15"
         strokeLinecap="round"
         strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/** Bookmark glyph; filled when the event is saved. */
+function BookmarkIcon({ saved }: { saved: boolean }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+        stroke="currentColor"
+        strokeWidth="2.15"
+        strokeLinejoin="round"
+        fill={saved ? 'currentColor' : 'none'}
       />
     </svg>
   )
@@ -110,6 +127,8 @@ export function EventDetail() {
   const [registering, setRegistering] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [togglingSaved, setTogglingSaved] = useState(false)
   const [success, setSuccess] = useState('')
   const [error, setError] = useState('')
   const missingId = !id
@@ -119,8 +138,13 @@ export function EventDetail() {
   useEffect(() => {
     if (!id) return
 
-    Promise.all([getEventById(id), getMyTickets(), getSpotsLeft(id).catch(() => 0)])
-      .then(async ([found, tickets, spots]) => {
+    Promise.all([
+      getEventById(id),
+      getMyTickets(),
+      getSpotsLeft(id).catch(() => 0),
+      isEventSaved(id).catch(() => false),
+    ])
+      .then(async ([found, tickets, spots, isSaved]) => {
         if (!found) {
           setNotFound(true)
           setEvent(null)
@@ -135,12 +159,28 @@ export function EventDetail() {
         setSpotsLeft(spots)
         setTicketId(mine?.rsvp.id ?? null)
         setCheckedIn(mine?.rsvp.checkedIn ?? false)
+        setSaved(isSaved)
         setNotFound(false)
         setResolvedId(id)
         finishRefresh()
       })
       .catch((err) => finishRefresh(err))
   }, [id, refreshKey, finishRefresh])
+
+  /** Toggles the bookmark and shows a short toast. */
+  async function handleToggleSaved() {
+    if (!event || togglingSaved) return
+    setTogglingSaved(true)
+    try {
+      const next = await toggleSavedEvent(event.id)
+      setSaved(next)
+      showToast(next ? 'Saved' : 'Removed from saved')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not update saved', 'error')
+    } finally {
+      setTogglingSaved(false)
+    }
+  }
 
   /** RSVPs the current student and then offers a ticket link. */
   async function handleRegister() {
@@ -217,7 +257,20 @@ export function EventDetail() {
           >
             <BackIcon /> Back
           </button>
-          <RefreshButton onClick={refresh} loading={refreshing} />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className={`grid size-[29px] place-items-center rounded-[9px] border border-white/40 ${
+                saved ? 'bg-white text-orange-dark' : 'bg-white/20 text-white'
+              }`}
+              aria-label={saved ? 'Remove bookmark' : 'Save event'}
+              disabled={togglingSaved}
+              onClick={handleToggleSaved}
+            >
+              <BookmarkIcon saved={saved} />
+            </button>
+            <RefreshButton onClick={refresh} loading={refreshing} />
+          </div>
         </div>
         <span
           className="absolute -top-[55px] -right-[45px] size-[230px] rounded-full border border-white/30"

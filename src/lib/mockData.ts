@@ -21,6 +21,23 @@ export const CATEGORIES: Category[] = [
   'Arts',
 ]
 
+/** Club account with public profile fields for display and editing. */
+export type ClubProfile = User & {
+  bio: string
+  category: Category
+  contactEmail: string
+  logoUrl?: string
+}
+
+/** Editable club profile fields accepted by updateClubProfile. */
+export type UpdateClubProfileInput = {
+  name: string
+  bio: string
+  category: Category
+  contactEmail: string
+  logoUrl?: string
+}
+
 export type Event = {
   id: string
   title: string
@@ -88,17 +105,48 @@ export const extraStudents: User[] = [
   },
 ]
 
-/** Club organizer used when creating events. */
-export const clubUser: User = {
+/** Club organizer used when creating events (current club account). */
+export const clubUser: ClubProfile = {
   id: 'user-club-1',
   name: 'Robotics Club',
   email: 'robotics@uottawa.ca',
   role: 'club',
+  bio: 'We bring curious builders together through friendly robotics workshops, challenges, and social events.',
+  category: 'Academic',
+  contactEmail: 'robotics@uottawa.ca',
+  logoUrl: undefined,
 }
 
-export const users: User[] = [studentUser, ...extraStudents, clubUser]
+/** Extra mock clubs so events can belong to different organizers. */
+export const extraClubs: ClubProfile[] = [
+  {
+    id: 'user-club-2',
+    name: 'Gee-Gees Run Club',
+    email: 'run@uottawa.ca',
+    role: 'club',
+    bio: 'Social runs for every pace. Lace up and join us around campus.',
+    category: 'Sports',
+    contactEmail: 'run@uottawa.ca',
+    logoUrl: undefined,
+  },
+  {
+    id: 'user-club-3',
+    name: 'Creative Collective',
+    email: 'creative@uottawa.ca',
+    role: 'club',
+    bio: 'Student art, design, and performance across campus.',
+    category: 'Arts',
+    contactEmail: 'creative@uottawa.ca',
+    logoUrl: undefined,
+  },
+]
 
-/** Six sample campus events with mixed dates, places, sizes, and categories. */
+/** All club profiles, including the current club account. */
+export const clubs: ClubProfile[] = [clubUser, ...extraClubs]
+
+export const users: User[] = [studentUser, ...extraStudents, ...clubs]
+
+/** Six sample campus events with mixed dates, places, sizes, and clubs. */
 export const events: Event[] = [
   {
     id: 'event-1',
@@ -141,7 +189,7 @@ export const events: Event[] = [
     time: '09:00',
     location: 'Tabaret Lawn',
     capacity: 200,
-    clubId: clubUser.id,
+    clubId: 'user-club-2',
     category: 'Sports',
   },
   {
@@ -163,7 +211,7 @@ export const events: Event[] = [
     time: '16:00',
     location: 'CRX C140',
     capacity: 60,
-    clubId: clubUser.id,
+    clubId: 'user-club-3',
     category: 'Arts',
   },
 ]

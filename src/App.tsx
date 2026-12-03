@@ -7,7 +7,9 @@ import { AppLayout } from './layouts/AppLayout'
 import { PhoneFrame } from './layouts/PhoneFrame'
 import { Attendees } from './pages/Attendees'
 import { Calendar } from './pages/Calendar'
+import { ClubPage } from './pages/ClubPage'
 import { CreateEvent } from './pages/CreateEvent'
+import { EditClubProfile } from './pages/EditClubProfile'
 import { EventDetail } from './pages/EventDetail'
 import { Home } from './pages/Home'
 import { MyTickets } from './pages/MyTickets'
@@ -38,6 +40,8 @@ export default function App() {
               <Route path="/tickets" element={<MyTickets />} />
               <Route path="/saved" element={<Saved />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/profile/edit" element={<EditClubProfile />} />
+              <Route path="/club/:id" element={<ClubPage />} />
               <Route path="/create-event" element={<CreateEvent />} />
               <Route path="/scan" element={<ScanTicket />} />
             </Route>

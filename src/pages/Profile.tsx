@@ -1,12 +1,20 @@
 /**
- * Profile tab: mock user, tickets, and club-only actions.
+ * Profile tab: student account summary or club public profile fields.
  */
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { CategoryTag } from '../components/CategoryTag'
 import { RefreshButton } from '../components/RefreshButton'
 import { usePageRefresh } from '../components/usePageRefresh'
 import { useRole } from '../context/useRole'
-import { getMyTickets, getSavedEvents, getUserForRole, type User } from '../lib/api'
+import {
+  getClubForCurrentUser,
+  getMyTickets,
+  getSavedEvents,
+  getUserForRole,
+  type ClubProfile,
+  type User,
+} from '../lib/api'
 
 /** Builds initials from a display name. */
 function initials(name: string) {
@@ -55,6 +63,31 @@ function PlusIcon() {
   )
 }
 
+/** Pencil glyph for Edit club profile. */
+function EditIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="m13.5 6.5 3 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** Mail glyph for club contact. */
+function MailIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2" stroke="currentColor" strokeWidth="2" />
+      <path d="m4.5 7.5 7.5 6 7.5-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 /** Chevron glyph for list rows. */
 function ChevronIcon() {
   return (
@@ -70,28 +103,57 @@ function ChevronIcon() {
   )
 }
 
+/** Renders a circular club logo or initials fallback. */
+function ClubLogo({ club, size = 'lg' }: { club: ClubProfile; size?: 'lg' | 'md' }) {
+  const dim = size === 'lg' ? 'size-[72px] text-[20px]' : 'size-[62px] text-[19px]'
+  if (club.logoUrl) {
+    return (
+      <img
+        src={club.logoUrl}
+        alt=""
+        className={`${dim} shrink-0 rounded-full border border-[#d58b72] object-cover shadow-[0_7px_18px_rgba(110,52,34,0.2)]`}
+      />
+    )
+  }
+  return (
+    <div
+      className={`grid ${dim} shrink-0 place-items-center rounded-full border border-[#d58b72] bg-linear-to-br from-[#cf6c49] to-[#913e28] font-extrabold text-white shadow-[0_7px_18px_rgba(110,52,34,0.2)]`}
+    >
+      {initials(club.name)}
+    </div>
+  )
+}
+
 /** Shows the mock profile and role-specific buttons. */
 export function Profile() {
   const { role, setRole } = useRole()
   const navigate = useNavigate()
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [loadedUser, setLoadedUser] = useState<User | null>(null)
+  const [club, setClub] = useState<ClubProfile | null>(null)
   const [loadedTicketCount, setLoadedTicketCount] = useState(0)
   const [savedCount, setSavedCount] = useState(0)
-  const user = role ? loadedUser : null
+  const user = role === 'student' ? loadedUser : null
   const ticketCount = role === 'student' ? loadedTicketCount : 0
 
   useEffect(() => {
     if (!role) return
 
-    const userPromise = getUserForRole(role).then(setLoadedUser)
+    const profilePromise =
+      role === 'club'
+        ? getClubForCurrentUser().then(setClub)
+        : getUserForRole(role).then((next) => {
+            setLoadedUser(next)
+            setClub(null)
+          })
+
     const ticketsPromise =
       role === 'student'
         ? getMyTickets().then((list) => setLoadedTicketCount(list.length))
         : Promise.resolve()
     const savedPromise = getSavedEvents().then((list) => setSavedCount(list.length))
 
-    Promise.all([userPromise, ticketsPromise, savedPromise])
+    Promise.all([profilePromise, ticketsPromise, savedPromise])
       .then(() => finishRefresh())
       .catch((err) => finishRefresh(err))
   }, [role, refreshKey, finishRefresh])
@@ -114,7 +176,7 @@ export function Profile() {
         <RefreshButton onClick={refresh} loading={refreshing} />
       </header>
 
-      {user && (
+      {role === 'student' && user && (
         <section className="flex items-center gap-4 rounded-[20px] border border-orange/75 bg-[radial-gradient(circle_at_92%_5%,rgba(196,93,60,0.16),transparent_32%),#fff] p-[19px] text-ink shadow-[0_13px_28px_rgba(99,59,46,0.1)]">
           <div className="grid size-[62px] shrink-0 place-items-center rounded-[20px] border border-[#d58b72] bg-linear-to-br from-[#cf6c49] to-[#913e28] text-[19px] font-extrabold text-white shadow-[0_7px_18px_rgba(110,52,34,0.2)]">
             {initials(user.name)}
@@ -123,57 +185,100 @@ export function Profile() {
             <h2 className="text-[19px] font-bold">{user.name}</h2>
             <p className="mt-0.5 mb-1.5 text-xs text-muted">{user.email}</p>
             <span className="inline-block rounded-full bg-[#f8e9e4] px-2 py-1 text-[10px] font-bold text-orange-dark">
-              {role === 'club' ? 'Club' : 'Student'}
+              Student
             </span>
           </div>
         </section>
       )}
 
-      <div className="mt-6 grid gap-2.5">
-        <Link
-          to="/tickets"
-          className="grid w-full grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
-        >
-          <span className="grid size-11 place-items-center rounded-[13px] border border-orange/35 bg-white text-orange-dark">
-            <TicketIcon />
-          </span>
-          <span>
-            <strong className="block text-sm text-ink">My tickets</strong>
-            <small className="mt-0.5 block text-[10px] text-muted">
-              {ticketCount
-                ? `${ticketCount} registration${ticketCount === 1 ? '' : 's'}`
-                : 'Your registrations will appear here'}
-            </small>
-          </span>
-          <span className="grid size-[25px] place-items-center rounded-full bg-[#f0f1f5] text-[11px] font-bold text-ink">
-            {ticketCount}
-          </span>
-          <ChevronIcon />
-        </Link>
+      {role === 'club' && club && (
+        <section className="rounded-[20px] border border-orange/75 bg-[radial-gradient(circle_at_92%_5%,rgba(196,93,60,0.16),transparent_32%),#fff] p-[19px] text-ink shadow-[0_13px_28px_rgba(99,59,46,0.1)]">
+          <div className="flex items-center gap-4">
+            <ClubLogo club={club} />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[19px] font-bold">{club.name}</h2>
+              <div className="mt-1.5">
+                <CategoryTag category={club.category} />
+              </div>
+            </div>
+          </div>
+          {club.bio && (
+            <p className="mt-4 text-sm leading-[1.65] text-[#50586b]">{club.bio}</p>
+          )}
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+            <MailIcon />
+            <a href={`mailto:${club.contactEmail}`} className="font-semibold text-orange-dark">
+              {club.contactEmail}
+            </a>
+          </p>
+        </section>
+      )}
 
-        <Link
-          to="/saved"
-          className="grid w-full grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
-        >
-          <span className="grid size-11 place-items-center rounded-[13px] border border-orange/35 bg-white text-orange-dark">
-            <BookmarkIcon />
-          </span>
-          <span>
-            <strong className="block text-sm text-ink">Saved</strong>
-            <small className="mt-0.5 block text-[10px] text-muted">
-              {savedCount
-                ? `${savedCount} event${savedCount === 1 ? '' : 's'} bookmarked`
-                : 'Events you bookmarked'}
-            </small>
-          </span>
-          <span className="grid size-[25px] place-items-center rounded-full bg-[#f0f1f5] text-[11px] font-bold text-ink">
-            {savedCount}
-          </span>
-          <ChevronIcon />
-        </Link>
+      <div className="mt-6 grid gap-2.5">
+        {role === 'student' && (
+          <>
+            <Link
+              to="/tickets"
+              className="grid w-full grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
+            >
+              <span className="grid size-11 place-items-center rounded-[13px] border border-orange/35 bg-white text-orange-dark">
+                <TicketIcon />
+              </span>
+              <span>
+                <strong className="block text-sm text-ink">My tickets</strong>
+                <small className="mt-0.5 block text-[10px] text-muted">
+                  {ticketCount
+                    ? `${ticketCount} registration${ticketCount === 1 ? '' : 's'}`
+                    : 'Your registrations will appear here'}
+                </small>
+              </span>
+              <span className="grid size-[25px] place-items-center rounded-full bg-[#f0f1f5] text-[11px] font-bold text-ink">
+                {ticketCount}
+              </span>
+              <ChevronIcon />
+            </Link>
+
+            <Link
+              to="/saved"
+              className="grid w-full grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
+            >
+              <span className="grid size-11 place-items-center rounded-[13px] border border-orange/35 bg-white text-orange-dark">
+                <BookmarkIcon />
+              </span>
+              <span>
+                <strong className="block text-sm text-ink">Saved</strong>
+                <small className="mt-0.5 block text-[10px] text-muted">
+                  {savedCount
+                    ? `${savedCount} event${savedCount === 1 ? '' : 's'} bookmarked`
+                    : 'Events you bookmarked'}
+                </small>
+              </span>
+              <span className="grid size-[25px] place-items-center rounded-full bg-[#f0f1f5] text-[11px] font-bold text-ink">
+                {savedCount}
+              </span>
+              <ChevronIcon />
+            </Link>
+          </>
+        )}
 
         {role === 'club' && (
           <>
+            <Link
+              to="/profile/edit"
+              className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
+            >
+              <span className="grid size-11 place-items-center rounded-[13px] border border-orange/35 bg-white text-orange-dark">
+                <EditIcon />
+              </span>
+              <span>
+                <strong className="block text-sm text-ink">Edit club profile</strong>
+                <small className="mt-0.5 block text-[10px] text-muted">
+                  Name, bio, category, and contact
+                </small>
+              </span>
+              <ChevronIcon />
+            </Link>
+
             <Link
               to="/create-event"
               className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"

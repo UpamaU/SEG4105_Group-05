@@ -11,10 +11,10 @@ import { useToast } from '../components/useToast'
 import { useRole } from '../context/useRole'
 import {
   cancelRegistration,
+  getClubProfile,
   getEventById,
   getMyTickets,
   getSpotsLeft,
-  getUserById,
   isEventSaved,
   registerForEvent,
   toggleSavedEvent,
@@ -120,6 +120,7 @@ export function EventDetail() {
   const { showToast } = useToast()
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [event, setEvent] = useState<Event | null>(null)
+  const [clubId, setClubId] = useState('')
   const [clubName, setClubName] = useState('')
   const [spotsLeft, setSpotsLeft] = useState(0)
   const [ticketId, setTicketId] = useState<string | null>(null)
@@ -154,9 +155,10 @@ export function EventDetail() {
           finishRefresh()
           return
         }
-        const club = await getUserById(found.clubId)
+        const club = await getClubProfile(found.clubId)
         const mine = tickets.find((item) => item.rsvp.eventId === found.id)
         setEvent(found)
+        setClubId(club?.id ?? found.clubId)
         setClubName(club?.name ?? '')
         setSpotsLeft(spots)
         setTicketId(mine?.rsvp.id ?? null)
@@ -335,8 +337,11 @@ export function EventDetail() {
           <p className="mt-1.5 text-sm leading-[1.65] text-[#50586b]">{event.description}</p>
         </section>
 
-        {clubName && (
-          <div className="mt-[22px] flex items-center gap-3 rounded-2xl border border-orange/35 bg-white p-[13px]">
+        {clubName && clubId && (
+          <Link
+            to={`/club/${clubId}`}
+            className="mt-[22px] flex items-center gap-3 rounded-2xl border border-orange/35 bg-white p-[13px]"
+          >
             <div className="grid size-10 place-items-center overflow-hidden rounded-full bg-white text-[11px] font-bold text-orange-dark shadow-[inset_0_0_0_1px_var(--color-orange)]">
               {initials(clubName)}
             </div>
@@ -344,9 +349,11 @@ export function EventDetail() {
               <small className="mb-0.5 block text-[9px] font-extrabold tracking-[0.1em] text-[#9a9fac]">
                 ORGANIZED BY
               </small>
-              <strong className="block text-[13px] text-ink">{clubName}</strong>
+              <strong className="block text-[13px] text-ink underline-offset-2 hover:underline">
+                {clubName}
+              </strong>
             </div>
-          </div>
+          </Link>
         )}
 
         {success && <p className="mt-4 text-sm font-semibold text-[#397350]">{success}</p>}

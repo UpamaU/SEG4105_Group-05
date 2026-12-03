@@ -1,6 +1,6 @@
 /**
  * Unit tests for mock API helpers: cancelRegistration, saved events, category filters,
- * and club attendee / check-in helpers.
+ * club profiles, and club attendee / check-in helpers.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -8,6 +8,7 @@ import {
   checkInTicket,
   getAttendeesForEvent,
   getCheckInCounts,
+  getClubProfile,
   getEvents,
   getMyTickets,
   getRecentCheckIns,
@@ -17,8 +18,29 @@ import {
   registerForEvent,
   searchEvents,
   toggleSavedEvent,
+  updateClubProfile,
 } from './api'
-import { events, rsvps, savedEventIds } from './mockData'
+import { clubUser, events, rsvps, savedEventIds } from './mockData'
+
+/** Snapshot of the current club profile used to restore after mutations. */
+const clubSnapshot = {
+  name: clubUser.name,
+  bio: clubUser.bio,
+  category: clubUser.category,
+  contactEmail: clubUser.contactEmail,
+  email: clubUser.email,
+  logoUrl: clubUser.logoUrl,
+}
+
+/** Restores the in-memory club profile to its seed values. */
+function resetClubProfile() {
+  clubUser.name = clubSnapshot.name
+  clubUser.bio = clubSnapshot.bio
+  clubUser.category = clubSnapshot.category
+  clubUser.contactEmail = clubSnapshot.contactEmail
+  clubUser.email = clubSnapshot.email
+  clubUser.logoUrl = clubSnapshot.logoUrl
+}
 
 /** Clears shared in-memory RSVPs between tests. */
 function resetRsvps() {
@@ -136,6 +158,92 @@ describe('searchEvents category filter', () => {
   it('returns an empty list when the query and category have no matches', async () => {
     const result = await searchEvents('mixer', 'Sports')
     expect(result).toEqual([])
+  })
+})
+
+describe('club profiles', () => {
+  beforeEach(() => {
+    resetClubProfile()
+  })
+
+  it('getClubProfile returns a club by id', async () => {
+    const club = await getClubProfile('user-club-1')
+    expect(club).toEqual(
+      expect.objectContaining({
+        id: 'user-club-1',
+        name: 'Robotics Club',
+        category: 'Academic',
+        contactEmail: 'robotics@uottawa.ca',
+      }),
+    )
+  })
+
+  it('getClubProfile returns undefined for an unknown id', async () => {
+    await expect(getClubProfile('user-club-missing')).resolves.toBeUndefined()
+  })
+
+  it('updateClubProfile updates the in-memory club for clubs', async () => {
+    const updated = await updateClubProfile(
+      {
+        name: 'uOttawa Robotics',
+        bio: 'Builders welcome.',
+        category: 'Social',
+        contactEmail: 'bots@uottawa.ca',
+        logoUrl: 'https://example.com/logo.png',
+      },
+      'club',
+    )
+
+    expect(updated.name).toBe('uOttawa Robotics')
+    expect(updated.bio).toBe('Builders welcome.')
+    expect(updated.category).toBe('Social')
+    expect(updated.contactEmail).toBe('bots@uottawa.ca')
+    expect(updated.logoUrl).toBe('https://example.com/logo.png')
+
+    const fetched = await getClubProfile('user-club-1')
+    expect(fetched?.name).toBe('uOttawa Robotics')
+  })
+
+  it('updateClubProfile rejects an empty name', async () => {
+    await expect(
+      updateClubProfile(
+        {
+          name: '   ',
+          bio: 'Still here',
+          category: 'Academic',
+          contactEmail: 'robotics@uottawa.ca',
+        },
+        'club',
+      ),
+    ).rejects.toThrow('Club name is required')
+  })
+
+  it('updateClubProfile rejects a bad email', async () => {
+    await expect(
+      updateClubProfile(
+        {
+          name: 'Robotics Club',
+          bio: 'Still here',
+          category: 'Academic',
+          contactEmail: 'not-an-email',
+        },
+        'club',
+      ),
+    ).rejects.toThrow('Contact email must look like an email address')
+  })
+
+  it('updateClubProfile rejects students', async () => {
+    await expect(
+      updateClubProfile(
+        {
+          name: 'Robotics Club',
+          bio: 'Still here',
+          category: 'Academic',
+          contactEmail: 'robotics@uottawa.ca',
+        },
+        'student',
+      ),
+    ).rejects.toThrow('Only clubs can update a club profile')
   })
 })
 

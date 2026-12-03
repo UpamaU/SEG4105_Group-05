@@ -2,6 +2,7 @@
  * Async mock API that reads and writes in-memory data.
  */
 import {
+  clubs,
   clubUser,
   events,
   rsvps,
@@ -9,14 +10,27 @@ import {
   studentUser,
   users,
   type Category,
+  type ClubProfile,
   type CreateEventInput,
   type Event,
   type Rsvp,
+  type UpdateClubProfileInput,
   type User,
 } from './mockData'
 
-export type { Category, CreateEventInput, Event, Rsvp, User }
+export type {
+  Category,
+  ClubProfile,
+  CreateEventInput,
+  Event,
+  Rsvp,
+  UpdateClubProfileInput,
+  User,
+}
 export { CATEGORIES } from './mockData'
+
+/** Simple email shape check for club contact validation. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** One RSVP row enriched with the student's display name for club lists. */
 export type Attendee = {
@@ -44,9 +58,12 @@ export type RecentCheckIn = {
 export type CheckInResult = Rsvp & { studentName: string }
 
 /** Throws when a student (or missing role) tries to use club-only APIs. */
-function requireClub(role: 'student' | 'club' | null | undefined) {
+function requireClub(
+  role: 'student' | 'club' | null | undefined,
+  message = 'Only clubs can access attendee check-in data',
+) {
   if (role !== 'club') {
-    throw new Error('Only clubs can access attendee check-in data')
+    throw new Error(message)
   }
 }
 
@@ -63,6 +80,46 @@ export async function getUserById(id: string): Promise<User | undefined> {
 /** Returns the mock student or club user for the current role. */
 export async function getUserForRole(role: 'student' | 'club'): Promise<User> {
   return role === 'club' ? clubUser : studentUser
+}
+
+/** Returns a club profile by id, or undefined if missing. */
+export async function getClubProfile(clubId: string): Promise<ClubProfile | undefined> {
+  return clubs.find((club) => club.id === clubId)
+}
+
+/** Returns the in-memory club account for the current club role. */
+export async function getClubForCurrentUser(): Promise<ClubProfile> {
+  return clubUser
+}
+
+/**
+ * Updates the current club profile in memory (club role only).
+ * Requires a non-empty name and a contact email that looks like an email.
+ */
+export async function updateClubProfile(
+  data: UpdateClubProfileInput,
+  role: 'student' | 'club' | null,
+): Promise<ClubProfile> {
+  requireClub(role, 'Only clubs can update a club profile')
+
+  const name = data.name.trim()
+  if (!name) {
+    throw new Error('Club name is required')
+  }
+
+  const contactEmail = data.contactEmail.trim()
+  if (!EMAIL_PATTERN.test(contactEmail)) {
+    throw new Error('Contact email must look like an email address')
+  }
+
+  clubUser.name = name
+  clubUser.bio = data.bio.trim()
+  clubUser.category = data.category
+  clubUser.contactEmail = contactEmail
+  clubUser.email = contactEmail
+  clubUser.logoUrl = data.logoUrl?.trim() || undefined
+
+  return clubUser
 }
 
 /** Returns every event, optionally filtered by category. */

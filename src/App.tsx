@@ -9,6 +9,7 @@ import { PhoneFrame } from './layouts/PhoneFrame'
 import { Attendees } from './pages/Attendees'
 import { Calendar } from './pages/Calendar'
 import { ClubPage } from './pages/ClubPage'
+import { Clubs } from './pages/Clubs'
 import { CreateEvent } from './pages/CreateEvent'
 import { EditClubProfile } from './pages/EditClubProfile'
 import { EditEvent } from './pages/EditEvent'
@@ -101,6 +102,7 @@ export default function App() {
               <Route path="/settings" element={<Settings />} />
               <Route path="/help" element={<Help />} />
               <Route path="/legal" element={<Legal />} />
+              <Route path="/clubs" element={<Clubs />} />
               <Route path="/club/:id" element={<ClubPage />} />
               <Route
                 path="/create-event"

@@ -48,6 +48,8 @@ export type Event = {
   capacity: number
   clubId: string
   category: Category
+  /** ISO timestamp used for "newest" sort. */
+  createdAt: string
 }
 
 export type Rsvp = {
@@ -139,6 +141,16 @@ export const extraClubs: ClubProfile[] = [
     contactEmail: 'creative@uottawa.ca',
     logoUrl: undefined,
   },
+  {
+    id: 'user-club-4',
+    name: 'Career Launch Society',
+    email: 'career@uottawa.ca',
+    role: 'club',
+    bio: 'Resume clinics, industry panels, and networking nights for every major.',
+    category: 'Career',
+    contactEmail: 'career@uottawa.ca',
+    logoUrl: undefined,
+  },
 ]
 
 /** All club profiles, including the current club account. */
@@ -158,6 +170,7 @@ export const events: Event[] = [
     capacity: 80,
     clubId: clubUser.id,
     category: 'Social',
+    createdAt: '2026-11-01T10:00:00.000Z',
   },
   {
     id: 'event-2',
@@ -169,6 +182,7 @@ export const events: Event[] = [
     capacity: 24,
     clubId: clubUser.id,
     category: 'Academic',
+    createdAt: '2026-11-10T14:00:00.000Z',
   },
   {
     id: 'event-3',
@@ -180,6 +194,7 @@ export const events: Event[] = [
     capacity: 120,
     clubId: clubUser.id,
     category: 'Academic',
+    createdAt: '2026-11-15T09:00:00.000Z',
   },
   {
     id: 'event-4',
@@ -191,6 +206,7 @@ export const events: Event[] = [
     capacity: 200,
     clubId: 'user-club-2',
     category: 'Sports',
+    createdAt: '2026-10-01T12:00:00.000Z',
   },
   {
     id: 'event-5',
@@ -202,6 +218,7 @@ export const events: Event[] = [
     capacity: 40,
     clubId: clubUser.id,
     category: 'Social',
+    createdAt: '2026-11-20T16:00:00.000Z',
   },
   {
     id: 'event-6',
@@ -213,6 +230,19 @@ export const events: Event[] = [
     capacity: 60,
     clubId: 'user-club-3',
     category: 'Arts',
+    createdAt: '2026-11-25T11:00:00.000Z',
+  },
+  {
+    id: 'event-7',
+    title: 'Alumni Networking Night',
+    description: 'Meet grads working in tech, policy, and consulting.',
+    date: '2026-12-18',
+    time: '18:30',
+    location: 'Desmarais 12102',
+    capacity: 90,
+    clubId: 'user-club-4',
+    category: 'Career',
+    createdAt: '2026-11-28T13:00:00.000Z',
   },
 ]
 

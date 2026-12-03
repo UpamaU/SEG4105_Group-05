@@ -1,7 +1,8 @@
 /**
  * Unit tests for mock API helpers: cancelRegistration, saved events, category filters,
- * club profiles, club attendee / check-in helpers, club event management,
- * student registered dates, and role enforcement via getCurrentUser.
+ * date/location/spots filters, sort orders, club browse (getClubs), club profiles,
+ * club attendee / check-in helpers, club event management, student registered dates,
+ * and role enforcement via getCurrentUser.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -12,6 +13,7 @@ import {
   getAttendeesForEvent,
   getCheckInCounts,
   getClubProfile,
+  getClubs,
   getEvents,
   getEventById,
   getMyEvents,
@@ -267,25 +269,26 @@ describe('role enforcement', () => {
 
 describe('getEvents category filter', () => {
   it('returns only events in the matching category', async () => {
-    const result = await getEvents('Academic')
+    const result = await getEvents({ category: 'Academic' })
     expect(result.length).toBeGreaterThan(0)
     expect(result.every((event) => event.category === 'Academic')).toBe(true)
   })
 
-  it('returns every event when no category is provided (All)', async () => {
+  it('returns every event when no options are provided (All)', async () => {
     const result = await getEvents()
     expect(result).toHaveLength(events.length)
   })
 
   it('returns an empty list when no events match the category', async () => {
-    const result = await getEvents('Career')
+    // Seed Sports events are all in the past, so options hide them.
+    const result = await getEvents({ category: 'Sports' })
     expect(result).toEqual([])
   })
 })
 
 describe('searchEvents category filter', () => {
   it('returns only matching-category events for a query', async () => {
-    const result = await searchEvents('night', 'Social')
+    const result = await searchEvents('night', { category: 'Social' })
     expect(result).toHaveLength(1)
     expect(result[0]?.title).toBe('Board Game Night')
     expect(result.every((event) => event.category === 'Social')).toBe(true)
@@ -298,8 +301,225 @@ describe('searchEvents category filter', () => {
   })
 
   it('returns an empty list when the query and category have no matches', async () => {
-    const result = await searchEvents('mixer', 'Sports')
+    const result = await searchEvents('mixer', { category: 'Sports' })
     expect(result).toEqual([])
+  })
+})
+
+describe('getEvents filters and sort', () => {
+  beforeEach(() => {
+    resetEvents()
+    resetRsvps()
+  })
+
+  it('filters by date range (inclusive)', async () => {
+    const result = await getEvents({ dateFrom: '2026-12-04', dateTo: '2026-12-08' })
+    expect(result.map((event) => event.title)).toEqual([
+      'Welcome Mixer',
+      'Robotics Workshop',
+    ])
+  })
+
+  it('filters by location substring (case-insensitive)', async () => {
+    const result = await getEvents({ location: 'stem' })
+    expect(result).toHaveLength(1)
+    expect(result[0]?.title).toBe('Robotics Workshop')
+  })
+
+  it('filters to events that still have spots left', async () => {
+    const workshop = events.find((event) => event.id === 'event-2')
+    expect(workshop).toBeDefined()
+    workshop!.capacity = 1
+    rsvps.push({
+      id: 'rsvp-full-1',
+      eventId: 'event-2',
+      userId: 'user-student-2',
+      ticketCode: 'TCK-event-2-full',
+      checkedIn: false,
+      checkedInAt: null,
+    })
+
+    const result = await getEvents({ hasSpotsLeft: true })
+    expect(result.every((event) => event.id !== 'event-2')).toBe(true)
+    expect(result.length).toBeGreaterThan(0)
+  })
+
+  it('sorts by soonest (default)', async () => {
+    const result = await getEvents({ sort: 'soonest' })
+    expect(result.map((event) => event.title)).toEqual([
+      'Board Game Night',
+      'Welcome Mixer',
+      'Robotics Workshop',
+      'Late Night Study Hall',
+      'Alumni Networking Night',
+      'Winter Showcase',
+    ])
+  })
+
+  it('sorts by newest createdAt', async () => {
+    const result = await getEvents({ sort: 'newest' })
+    expect(result.map((event) => event.title)).toEqual([
+      'Alumni Networking Night',
+      'Winter Showcase',
+      'Board Game Night',
+      'Late Night Study Hall',
+      'Robotics Workshop',
+      'Welcome Mixer',
+    ])
+  })
+
+  it('sorts by popular RSVP count, ties broken by soonest', async () => {
+    rsvps.push(
+      {
+        id: 'rsvp-pop-1',
+        eventId: 'event-1',
+        userId: 'user-student-2',
+        ticketCode: 'TCK-event-1-pop-1',
+        checkedIn: false,
+        checkedInAt: null,
+      },
+      {
+        id: 'rsvp-pop-2',
+        eventId: 'event-1',
+        userId: 'user-student-3',
+        ticketCode: 'TCK-event-1-pop-2',
+        checkedIn: false,
+        checkedInAt: null,
+      },
+      {
+        id: 'rsvp-pop-3',
+        eventId: 'event-5',
+        userId: 'user-student-4',
+        ticketCode: 'TCK-event-5-pop-1',
+        checkedIn: false,
+        checkedInAt: null,
+      },
+    )
+
+    const result = await getEvents({ sort: 'popular' })
+    expect(result[0]?.title).toBe('Welcome Mixer')
+    expect(result[1]?.title).toBe('Board Game Night')
+    expect(result.slice(2).map((event) => event.title)).toEqual([
+      'Robotics Workshop',
+      'Late Night Study Hall',
+      'Alumni Networking Night',
+      'Winter Showcase',
+    ])
+  })
+
+  it('combines filters with a category', async () => {
+    const result = await getEvents({
+      category: 'Academic',
+      dateFrom: '2026-12-01',
+      dateTo: '2026-12-10',
+      location: 'STEM',
+      sort: 'soonest',
+    })
+    expect(result).toHaveLength(1)
+    expect(result[0]?.title).toBe('Robotics Workshop')
+  })
+
+  it('hides past events when options are passed', async () => {
+    const withOptions = await getEvents({ sort: 'soonest' })
+    const all = await getEvents()
+    expect(withOptions.some((event) => event.id === 'event-4')).toBe(false)
+    expect(all.some((event) => event.id === 'event-4')).toBe(true)
+    expect(withOptions.length).toBeLessThan(all.length)
+  })
+})
+
+describe('searchEvents filters and sort', () => {
+  beforeEach(() => {
+    resetEvents()
+    resetRsvps()
+  })
+
+  it('applies location filter on top of the text query', async () => {
+    const result = await searchEvents('night', { location: 'SITE' })
+    expect(result).toHaveLength(1)
+    expect(result[0]?.title).toBe('Board Game Night')
+  })
+
+  it('combines text query, category, and sort', async () => {
+    const result = await searchEvents('night', {
+      category: 'Academic',
+      sort: 'newest',
+    })
+    expect(result).toHaveLength(1)
+    expect(result[0]?.title).toBe('Late Night Study Hall')
+  })
+})
+
+describe('getClubs', () => {
+  beforeEach(() => {
+    resetEvents()
+    setCurrentRole('student')
+  })
+
+  it('returns all clubs with name, category, bio, and logoUrl', async () => {
+    const result = await getClubs()
+    expect(result.length).toBeGreaterThanOrEqual(4)
+    expect(result.map((club) => club.name)).toEqual(
+      expect.arrayContaining([
+        'Robotics Club',
+        'Gee-Gees Run Club',
+        'Creative Collective',
+        'Career Launch Society',
+      ]),
+    )
+    expect(new Set(result.map((club) => club.category)).size).toBeGreaterThanOrEqual(4)
+    for (const club of result) {
+      expect(club).toEqual(
+        expect.objectContaining({
+          id: expect.any(String),
+          name: expect.any(String),
+          category: expect.any(String),
+          bio: expect.any(String),
+          upcomingEventCount: expect.any(Number),
+        }),
+      )
+    }
+  })
+
+  it('filters by text query against name or bio (case-insensitive)', async () => {
+    const byName = await getClubs({ query: 'robotics' })
+    expect(byName).toHaveLength(1)
+    expect(byName[0]?.name).toBe('Robotics Club')
+
+    const byBio = await getClubs({ query: 'RESUME CLINICS' })
+    expect(byBio).toHaveLength(1)
+    expect(byBio[0]?.name).toBe('Career Launch Society')
+  })
+
+  it('filters by category', async () => {
+    const result = await getClubs({ category: 'Arts' })
+    expect(result).toHaveLength(1)
+    expect(result[0]?.name).toBe('Creative Collective')
+  })
+
+  it('returns an empty list when nothing matches', async () => {
+    await expect(getClubs({ query: 'zzzz-no-club' })).resolves.toEqual([])
+    await expect(
+      getClubs({ query: 'robotics', category: 'Sports' }),
+    ).resolves.toEqual([])
+  })
+
+  it('includes the upcoming event count per club', async () => {
+    const result = await getClubs()
+    const byId = Object.fromEntries(result.map((club) => [club.id, club]))
+
+    expect(byId['user-club-1']?.upcomingEventCount).toBe(4)
+    expect(byId['user-club-2']?.upcomingEventCount).toBe(0)
+    expect(byId['user-club-3']?.upcomingEventCount).toBe(1)
+    expect(byId['user-club-4']?.upcomingEventCount).toBe(1)
+  })
+
+  it('works for both student and club roles', async () => {
+    setCurrentRole('student')
+    await expect(getClubs()).resolves.toHaveLength(4)
+
+    setCurrentRole('club')
+    await expect(getClubs()).resolves.toHaveLength(4)
   })
 })
 
@@ -660,5 +880,22 @@ describe('createEvent validation', () => {
         category: 'Social',
       }),
     ).rejects.toThrow('Date cannot be in the past')
+  })
+
+  it('sets createdAt to now on success', async () => {
+    const before = Date.now()
+    const event = await createEvent({
+      title: 'Fresh Meetup',
+      description: 'Just created',
+      location: 'UCU',
+      date: '2027-06-01',
+      time: '18:00',
+      capacity: 10,
+      category: 'Social',
+    })
+    const after = Date.now()
+    const createdAt = Date.parse(event.createdAt)
+    expect(createdAt).toBeGreaterThanOrEqual(before)
+    expect(createdAt).toBeLessThanOrEqual(after)
   })
 })

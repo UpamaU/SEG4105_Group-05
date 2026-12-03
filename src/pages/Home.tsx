@@ -9,6 +9,7 @@ import {
 } from '../components/CategoryChips'
 import { EmptyState } from '../components/EmptyState'
 import { EventCard } from '../components/EventCard'
+import { FilterSheet } from '../components/FilterSheet'
 import { RefreshButton } from '../components/RefreshButton'
 import { Skeleton } from '../components/Skeleton'
 import { usePageRefresh } from '../components/usePageRefresh'
@@ -19,7 +20,13 @@ import {
   getUserForRole,
   type Category,
   type Event,
+  type EventQueryOptions,
 } from '../lib/api'
+import {
+  countActiveFilters,
+  DEFAULT_FILTERS,
+  type EventFilters,
+} from '../lib/eventFilters'
 import heroImage from '../assets/hero.png'
 
 /** Converts the chip selection into an optional API category filter. */
@@ -27,12 +34,19 @@ function categoryParam(filter: CategoryFilter): Category | undefined {
   return filter === 'All' ? undefined : filter
 }
 
-/** Returns today's date as YYYY-MM-DD in local time. */
-function todayStamp() {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
+/** Builds getEvents options from category chips and sheet filters. */
+function buildQueryOptions(
+  category: CategoryFilter,
+  filters: EventFilters,
+): EventQueryOptions {
+  return {
+    category: categoryParam(category),
+    dateFrom: filters.dateFrom || undefined,
+    dateTo: filters.dateTo || undefined,
+    location: filters.location.trim() || undefined,
+    hasSpotsLeft: filters.hasSpotsLeft || undefined,
+    sort: filters.sort,
+  }
 }
 
 /** Formats today's date for the Discover eyebrow. */
@@ -65,6 +79,20 @@ function SparkIcon() {
   )
 }
 
+/** Funnel glyph for the filters button. */
+function FilterIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 6h16M7 12h10M10 18h4"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 /** Builds two-letter initials from a display name. */
 function initials(name: string) {
   return name
@@ -80,10 +108,15 @@ export function Home() {
   const { role } = useRole()
   const { refreshKey, refreshing, refresh, finishRefresh } = usePageRefresh()
   const [category, setCategory] = useState<CategoryFilter>('All')
+  const [filters, setFilters] = useState<EventFilters>(DEFAULT_FILTERS)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [avatarLabel, setAvatarLabel] = useState('')
+
+  const activeFilterCount = countActiveFilters(filters)
+  const hasActiveFilters = category !== 'All' || activeFilterCount > 0
 
   useEffect(() => {
     if (!role) return
@@ -108,13 +141,9 @@ export function Home() {
   }, [role])
 
   useEffect(() => {
-    getEvents(categoryParam(category))
-      .then((all) => {
-        const today = todayStamp()
-        const upcoming = all
-          .filter((event) => event.date >= today)
-          .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
-        setEvents(upcoming)
+    getEvents(buildQueryOptions(category, filters))
+      .then((list) => {
+        setEvents(list)
         setError('')
         setLoading(false)
         finishRefresh()
@@ -124,12 +153,25 @@ export function Home() {
         setLoading(false)
         finishRefresh(err)
       })
-  }, [category, refreshKey, finishRefresh])
+  }, [category, filters, refreshKey, finishRefresh])
 
   /** Updates the category chip and shows loading while results refetch. */
   function handleCategorySelect(next: CategoryFilter) {
     setLoading(true)
     setCategory(next)
+  }
+
+  /** Applies sheet filters and shows loading while results refetch. */
+  function handleApplyFilters(next: EventFilters) {
+    setLoading(true)
+    setFilters(next)
+  }
+
+  /** Clears category chips and sheet filters. */
+  function handleClearFilters() {
+    setLoading(true)
+    setCategory('All')
+    setFilters(DEFAULT_FILTERS)
   }
 
   const featured = events[0] ?? null
@@ -146,6 +188,19 @@ export function Home() {
           </h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            className="relative grid size-10 place-items-center rounded-full border border-orange/35 bg-white text-orange-dark shadow-[0_7px_18px_rgba(99,59,46,0.06)]"
+            aria-label="Open filters"
+            onClick={() => setSheetOpen(true)}
+          >
+            <FilterIcon />
+            {activeFilterCount > 0 && (
+              <span className="absolute -top-1 -right-1 grid min-w-[18px] place-items-center rounded-full bg-orange px-1 text-[10px] font-extrabold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
           <RefreshButton onClick={refresh} loading={refreshing} />
           <Link
             to="/profile"
@@ -189,8 +244,8 @@ export function Home() {
         )}
 
         <section className="pt-[29px]">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <span className="block text-[10px] font-extrabold tracking-[0.14em] text-orange-dark">
                 CURATED FOR YOU
               </span>
@@ -198,11 +253,19 @@ export function Home() {
                 Explore events
               </h2>
             </div>
-            {!loading && (
-              <span className="grid size-[30px] min-w-[30px] place-items-center rounded-full bg-[#f2e9e3] text-xs font-bold text-orange-dark">
-                {events.length}
-              </span>
-            )}
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                to="/clubs"
+                className="rounded-full border border-orange/40 bg-white px-3 py-1.5 text-xs font-bold text-orange-dark"
+              >
+                Clubs
+              </Link>
+              {!loading && (
+                <span className="grid size-[30px] min-w-[30px] place-items-center rounded-full bg-[#f2e9e3] text-xs font-bold text-orange-dark">
+                  {events.length}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="mt-3.5 mb-2">
@@ -221,7 +284,13 @@ export function Home() {
             <EmptyState
               icon={<SparkIcon />}
               message="Nothing here yet"
-              description="Try another category for more campus events."
+              description={
+                hasActiveFilters
+                  ? 'Try clearing filters for more campus events.'
+                  : 'Try another category for more campus events.'
+              }
+              actionLabel={hasActiveFilters ? 'Clear filters' : undefined}
+              onAction={hasActiveFilters ? handleClearFilters : undefined}
             />
           )}
 
@@ -236,6 +305,14 @@ export function Home() {
           )}
         </section>
       </div>
+
+      {sheetOpen && (
+        <FilterSheet
+          values={filters}
+          onApply={handleApplyFilters}
+          onClose={() => setSheetOpen(false)}
+        />
+      )}
     </main>
   )
 }

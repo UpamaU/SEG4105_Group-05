@@ -28,6 +28,35 @@ export type {
 }
 export { CATEGORIES } from './mockData'
 
+/** Sort orders for event browse/search lists. */
+export type EventSort = 'soonest' | 'newest' | 'popular'
+
+/** Optional filters and sort for getEvents / searchEvents. */
+export type EventQueryOptions = {
+  category?: Category
+  dateFrom?: string
+  dateTo?: string
+  location?: string
+  hasSpotsLeft?: boolean
+  sort?: EventSort
+}
+
+/** Optional text and category filters for getClubs. */
+export type ClubQueryOptions = {
+  query?: string
+  category?: Category
+}
+
+/** Club row for the browse list, including upcoming event count. */
+export type ClubListItem = {
+  id: string
+  name: string
+  category: Category
+  bio: string
+  logoUrl?: string
+  upcomingEventCount: number
+}
+
 /** Simple email shape check for club contact validation. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -149,6 +178,53 @@ function matchesCategory(event: Event, category?: Category): boolean {
   return !category || event.category === category
 }
 
+/** Counts RSVPs for an event id. */
+function rsvpCountFor(eventId: string): number {
+  return rsvps.filter((rsvp) => rsvp.eventId === eventId).length
+}
+
+/** Compares events by date then time, soonest first. */
+function compareSoonest(a: Event, b: Event): number {
+  return `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)
+}
+
+/**
+ * Filters upcoming events by options, then sorts.
+ * Past events are always excluded when options are applied.
+ */
+function queryEvents(source: Event[], options: EventQueryOptions): Event[] {
+  const today = todayStamp()
+  const locationNeedle = options.location?.trim().toLowerCase() ?? ''
+  const sort = options.sort ?? 'soonest'
+
+  const filtered = source.filter((event) => {
+    if (event.date < today) return false
+    if (!matchesCategory(event, options.category)) return false
+    if (options.dateFrom && event.date < options.dateFrom) return false
+    if (options.dateTo && event.date > options.dateTo) return false
+    if (locationNeedle && !event.location.toLowerCase().includes(locationNeedle)) {
+      return false
+    }
+    if (options.hasSpotsLeft) {
+      const spots = event.capacity - rsvpCountFor(event.id)
+      if (spots <= 0) return false
+    }
+    return true
+  })
+
+  return filtered.slice().sort((a, b) => {
+    if (sort === 'newest') {
+      return b.createdAt.localeCompare(a.createdAt)
+    }
+    if (sort === 'popular') {
+      const diff = rsvpCountFor(b.id) - rsvpCountFor(a.id)
+      if (diff !== 0) return diff
+      return compareSoonest(a, b)
+    }
+    return compareSoonest(a, b)
+  })
+}
+
 /** Returns a user by id, or undefined if missing. */
 export async function getUserById(id: string): Promise<User | undefined> {
   return users.find((user) => user.id === id)
@@ -166,6 +242,35 @@ export async function getUserForRole(role: 'student' | 'club'): Promise<User> {
 /** Returns a club profile by id, or undefined if missing. */
 export async function getClubProfile(clubId: string): Promise<ClubProfile | undefined> {
   return clubs.find((club) => club.id === clubId)
+}
+
+/**
+ * Returns all clubs with upcoming event counts.
+ * Optional text query matches name or bio (case-insensitive); optional category filters exactly.
+ * Available to both student and club roles.
+ */
+export async function getClubs(options?: ClubQueryOptions): Promise<ClubListItem[]> {
+  const today = todayStamp()
+  const query = options?.query?.trim().toLowerCase() ?? ''
+  const category = options?.category
+
+  return clubs
+    .filter((club) => {
+      if (category && club.category !== category) return false
+      if (!query) return true
+      const haystack = `${club.name} ${club.bio}`.toLowerCase()
+      return haystack.includes(query)
+    })
+    .map((club) => ({
+      id: club.id,
+      name: club.name,
+      category: club.category,
+      bio: club.bio,
+      logoUrl: club.logoUrl,
+      upcomingEventCount: events.filter(
+        (event) => event.clubId === club.id && event.date >= today,
+      ).length,
+    }))
 }
 
 /** Returns the in-memory club account for the current club role. */
@@ -211,9 +316,15 @@ export async function updateClubProfile(
   return club
 }
 
-/** Returns every event, optionally filtered by category. */
-export async function getEvents(category?: Category): Promise<Event[]> {
-  return events.filter((event) => matchesCategory(event, category))
+/**
+ * Returns events. With no options, returns every event (including past).
+ * With options, hides past events and applies filters/sort (default soonest).
+ */
+export async function getEvents(options?: EventQueryOptions): Promise<Event[]> {
+  if (!options) {
+    return events.slice()
+  }
+  return queryEvents(events, options)
 }
 
 /** Returns open spots for an event (capacity minus RSVPs). */
@@ -232,20 +343,24 @@ export async function getEventById(id: string): Promise<Event | undefined> {
 }
 
 /**
- * Returns events whose title, description, or location match the query,
- * optionally filtered by category.
+ * Returns events whose title, description, or location match the query.
+ * With no options, returns text matches only (including past).
+ * With options, hides past events and applies filters/sort (default soonest).
  */
 export async function searchEvents(
   query: string,
-  category?: Category,
+  options?: EventQueryOptions,
 ): Promise<Event[]> {
   const q = query.trim().toLowerCase()
-  return events.filter((event) => {
-    if (!matchesCategory(event, category)) return false
+  const matched = events.filter((event) => {
     if (!q) return true
     const haystack = `${event.title} ${event.description} ${event.location}`
     return haystack.toLowerCase().includes(q)
   })
+  if (!options) {
+    return matched
+  }
+  return queryEvents(matched, options)
 }
 
 /** Returns events on a given YYYY-MM-DD date. */
@@ -330,6 +445,7 @@ export async function createEvent(data: CreateEventInput): Promise<Event> {
     id: `event-${events.length + 1}`,
     clubId: user.id,
     ...validated,
+    createdAt: new Date().toISOString(),
   }
   events.push(event)
   return event

@@ -10,8 +10,10 @@ import { Calendar } from './pages/Calendar'
 import { ClubPage } from './pages/ClubPage'
 import { CreateEvent } from './pages/CreateEvent'
 import { EditClubProfile } from './pages/EditClubProfile'
+import { EditEvent } from './pages/EditEvent'
 import { EventDetail } from './pages/EventDetail'
 import { Home } from './pages/Home'
+import { MyEvents } from './pages/MyEvents'
 import { MyTickets } from './pages/MyTickets'
 import { Profile } from './pages/Profile'
 import { RoleSelect } from './pages/RoleSelect'
@@ -35,10 +37,12 @@ export default function App() {
               <Route path="/search" element={<Search />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/event/:id" element={<EventDetail />} />
+              <Route path="/event/:id/edit" element={<EditEvent />} />
               <Route path="/event/:id/attendees" element={<Attendees />} />
               <Route path="/ticket/:id" element={<Ticket />} />
               <Route path="/tickets" element={<MyTickets />} />
               <Route path="/saved" element={<Saved />} />
+              <Route path="/my-events" element={<MyEvents />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/profile/edit" element={<EditClubProfile />} />
               <Route path="/club/:id" element={<ClubPage />} />

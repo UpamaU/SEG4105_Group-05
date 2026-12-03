@@ -11,6 +11,8 @@ import { useToast } from '../components/useToast'
 import { useRole } from '../context/useRole'
 import {
   cancelRegistration,
+  deleteEvent,
+  getClubForCurrentUser,
   getClubProfile,
   getEventById,
   getMyTickets,
@@ -130,6 +132,9 @@ export function EventDetail() {
   const [registering, setRegistering] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [ownsEvent, setOwnsEvent] = useState(false)
   const [saved, setSaved] = useState(false)
   const [togglingSaved, setTogglingSaved] = useState(false)
   const [success, setSuccess] = useState('')
@@ -146,11 +151,13 @@ export function EventDetail() {
       getMyTickets(),
       getSpotsLeft(id).catch(() => 0),
       isEventSaved(id).catch(() => false),
+      role === 'club' ? getClubForCurrentUser() : Promise.resolve(null),
     ])
-      .then(async ([found, tickets, spots, isSaved]) => {
+      .then(async ([found, tickets, spots, isSaved, currentClub]) => {
         if (!found) {
           setNotFound(true)
           setEvent(null)
+          setOwnsEvent(false)
           setResolvedId(id)
           finishRefresh()
           return
@@ -164,12 +171,13 @@ export function EventDetail() {
         setTicketId(mine?.rsvp.id ?? null)
         setCheckedIn(mine?.rsvp.checkedIn ?? false)
         setSaved(isSaved)
+        setOwnsEvent(Boolean(currentClub && found.clubId === currentClub.id))
         setNotFound(false)
         setResolvedId(id)
         finishRefresh()
       })
       .catch((err) => finishRefresh(err))
-  }, [id, refreshKey, finishRefresh])
+  }, [id, role, refreshKey, finishRefresh])
 
   /** Toggles the bookmark and shows a short toast. */
   async function handleToggleSaved() {
@@ -224,6 +232,22 @@ export function EventDetail() {
       showToast(err instanceof Error ? err.message : 'Could not cancel', 'error')
     } finally {
       setCancelling(false)
+    }
+  }
+
+  /** Deletes the owned event after confirm and returns to My Events. */
+  async function handleDeleteEvent() {
+    if (!event || role !== 'club') return
+    setDeleting(true)
+    try {
+      await deleteEvent(event.id, role)
+      setConfirmDelete(false)
+      showToast('Event deleted')
+      navigate('/my-events')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not delete event', 'error')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -368,6 +392,20 @@ export function EventDetail() {
           </Link>
         )}
 
+        {ownsEvent && (
+          <div className="mt-3 grid gap-2.5">
+            <Link
+              to={`/event/${event.id}/edit`}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-orange bg-transparent px-[17px] py-4 text-[13px] font-bold text-orange-dark"
+            >
+              Edit event
+            </Link>
+            <Button variant="danger" disabled={deleting} onClick={() => setConfirmDelete(true)}>
+              Delete event
+            </Button>
+          </div>
+        )}
+
         {canCancel && (
           <Button
             variant="danger"
@@ -415,6 +453,18 @@ export function EventDetail() {
         busy={cancelling}
         onConfirm={handleCancelRegistration}
         onCancel={() => setConfirmCancel(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete this event?"
+        message="This event will be removed from your club profile. This action cannot be undone."
+        confirmLabel="Yes, delete event"
+        cancelLabel="Go back"
+        destructive
+        busy={deleting}
+        onConfirm={handleDeleteEvent}
+        onCancel={() => setConfirmDelete(false)}
       />
     </main>
   )

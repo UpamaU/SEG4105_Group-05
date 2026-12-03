@@ -57,6 +57,9 @@ export type RecentCheckIn = {
 /** checkInTicket result: RSVP fields plus the student's name. */
 export type CheckInResult = Rsvp & { studentName: string }
 
+/** Club-owned event plus how many students have RSVPed. */
+export type MyEvent = Event & { rsvpCount: number }
+
 /** Throws when a student (or missing role) tries to use club-only APIs. */
 function requireClub(
   role: 'student' | 'club' | null | undefined,
@@ -65,6 +68,73 @@ function requireClub(
   if (role !== 'club') {
     throw new Error(message)
   }
+}
+
+/** Returns today's date as YYYY-MM-DD in local time. */
+function todayStamp() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+/**
+ * Validates create/update event fields: required strings, no past date,
+ * and capacity at least 1. Returns a trimmed CreateEventInput.
+ */
+function validateEventInput(data: CreateEventInput): CreateEventInput {
+  const title = data.title.trim()
+  if (!title) {
+    throw new Error('Title is required')
+  }
+
+  const location = data.location.trim()
+  if (!location) {
+    throw new Error('Location is required')
+  }
+
+  const date = data.date.trim()
+  if (!date) {
+    throw new Error('Date is required')
+  }
+  if (date < todayStamp()) {
+    throw new Error('Date cannot be in the past')
+  }
+
+  const time = data.time.trim()
+  if (!time) {
+    throw new Error('Time is required')
+  }
+
+  if (!Number.isInteger(data.capacity) || data.capacity < 1) {
+    throw new Error('Capacity must be at least 1')
+  }
+
+  if (!data.category) {
+    throw new Error('Category is required')
+  }
+
+  return {
+    title,
+    description: data.description.trim(),
+    location,
+    date,
+    time,
+    capacity: data.capacity,
+    category: data.category,
+  }
+}
+
+/** Finds a club-owned event or throws a clear not-found / ownership error. */
+function requireOwnEvent(eventId: string): Event {
+  const event = events.find((item) => item.id === eventId)
+  if (!event) {
+    throw new Error('Event not found')
+  }
+  if (event.clubId !== clubUser.id) {
+    throw new Error('Event belongs to another club')
+  }
+  return event
 }
 
 /** Returns true when no category filter is set or the event matches it. */
@@ -205,15 +275,89 @@ export async function getMyTickets(): Promise<{ rsvp: Rsvp; event: Event }[]> {
     })
 }
 
-/** Adds an event owned by the club user. */
+/** Adds an event owned by the club user after validating fields. */
 export async function createEvent(data: CreateEventInput): Promise<Event> {
+  const validated = validateEventInput(data)
   const event: Event = {
     id: `event-${events.length + 1}`,
     clubId: clubUser.id,
-    ...data,
+    ...validated,
   }
   events.push(event)
   return event
+}
+
+/**
+ * Returns the current club's events (upcoming and past) with RSVP counts.
+ * Students and missing roles are rejected.
+ */
+export async function getMyEvents(
+  role: 'student' | 'club' | null,
+): Promise<MyEvent[]> {
+  requireClub(role, 'Only clubs can view their events')
+
+  return events
+    .filter((event) => event.clubId === clubUser.id)
+    .map((event) => ({
+      ...event,
+      rsvpCount: rsvps.filter((rsvp) => rsvp.eventId === event.id).length,
+    }))
+    .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+}
+
+/**
+ * Updates a club-owned event after ownership and field checks.
+ * Capacity cannot drop below the current RSVP count.
+ */
+export async function updateEvent(
+  eventId: string,
+  data: CreateEventInput,
+  role: 'student' | 'club' | null,
+): Promise<Event> {
+  requireClub(role, 'Only clubs can update events')
+  const event = requireOwnEvent(eventId)
+  const validated = validateEventInput(data)
+
+  const rsvpCount = rsvps.filter((rsvp) => rsvp.eventId === eventId).length
+  if (validated.capacity < rsvpCount) {
+    throw new Error('Capacity cannot be lower than the current RSVP count')
+  }
+
+  event.title = validated.title
+  event.description = validated.description
+  event.location = validated.location
+  event.date = validated.date
+  event.time = validated.time
+  event.capacity = validated.capacity
+  event.category = validated.category
+
+  return event
+}
+
+/**
+ * Deletes a club-owned event and clears its RSVPs and saved bookmarks.
+ */
+export async function deleteEvent(
+  eventId: string,
+  role: 'student' | 'club' | null,
+): Promise<void> {
+  requireClub(role, 'Only clubs can delete events')
+  requireOwnEvent(eventId)
+
+  const eventIndex = events.findIndex((item) => item.id === eventId)
+  events.splice(eventIndex, 1)
+
+  for (let i = rsvps.length - 1; i >= 0; i -= 1) {
+    if (rsvps[i]?.eventId === eventId) {
+      rsvps.splice(i, 1)
+    }
+  }
+
+  for (let i = savedEventIds.length - 1; i >= 0; i -= 1) {
+    if (savedEventIds[i] === eventId) {
+      savedEventIds.splice(i, 1)
+    }
+  }
 }
 
 /** Marks a ticket checked in by code. Duplicate check-ins are rejected. */

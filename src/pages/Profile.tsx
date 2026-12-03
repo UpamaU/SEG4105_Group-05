@@ -63,6 +63,16 @@ function PlusIcon() {
   )
 }
 
+/** Calendar glyph for My Events. */
+function CalendarIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke="currentColor" strokeWidth="2" />
+      <path d="M8 3.5v3M16 3.5v3M3.5 10h17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 /** Pencil glyph for Edit club profile. */
 function EditIcon() {
   return (
@@ -274,6 +284,22 @@ export function Profile() {
                 <strong className="block text-sm text-ink">Edit club profile</strong>
                 <small className="mt-0.5 block text-[10px] text-muted">
                   Name, bio, category, and contact
+                </small>
+              </span>
+              <ChevronIcon />
+            </Link>
+
+            <Link
+              to="/my-events"
+              className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-3 rounded-[18px] border border-orange/35 bg-white/90 p-[15px] text-left shadow-[0_7px_20px_rgba(99,59,46,0.055)]"
+            >
+              <span className="grid size-11 place-items-center rounded-[13px] border border-orange/35 bg-white text-orange-dark">
+                <CalendarIcon />
+              </span>
+              <span>
+                <strong className="block text-sm text-ink">My Events</strong>
+                <small className="mt-0.5 block text-[10px] text-muted">
+                  View, edit, or delete your events
                 </small>
               </span>
               <ChevronIcon />

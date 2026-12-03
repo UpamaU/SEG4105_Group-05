@@ -1,5 +1,7 @@
 # Data Pipeline Diagram
 
+![Data pipeline diagram](data_pipeline.png)
+
 How event data flows from the app into Supabase and out as the attendance report (ELT: data is loaded raw, then transformed by SQL inside the database).
 
 ```mermaid

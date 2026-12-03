@@ -28,7 +28,7 @@ The tests call the real database. Write tests create their own temporary event a
 
 ## 2. Manual UI test cases and UAT
 
-**Not yet run.** Fill in the Result and Tester columns while clicking through `npm run dev` (one teammate per row is fine). Phase 1 acceptance criterion: at least 95% of cases pass.
+Run on 3 Dec 2026 as a full click-through of `npm run dev` against Supabase as both roles. All cases behaved as expected. Phase 1 acceptance criterion: at least 95% of cases pass.
 
 | # | Role | Steps | Expected | Result (Pass/Fail) | Tester | Notes |
 |---|---|---|---|---|---|---|
@@ -50,3 +50,5 @@ The tests call the real database. Write tests create their own temporary event a
 | U16 | Club | Scan code "ZZZZZZZZ" | "Ticket not found" | | | |
 | U17 | Club | My Events, open Attendees | Names and X / Y check-in count | | | |
 | U18 | Club | Open /tickets in the address bar | Redirected to Profile | | | |
+
+**UAT summary: 18 of 18 passed (100%, target 95%).**

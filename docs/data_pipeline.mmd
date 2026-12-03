@@ -1,0 +1,11 @@
+flowchart LR
+    A["React app<br/>RSVP form, Scan Ticket form"] -->|"register_for_event()<br/>sql/03_rsvp.sql"| B[("rsvps")]
+    A -->|"check_in_ticket()<br/>sql/04_checkin.sql"| C[("checkins")]
+    D["Create Event form"] --> E[("events")]
+    F[("users")]
+    B --> G["attendance_report view<br/>sql/05_attendance_report.sql"]
+    C --> G
+    E --> G
+    F --> G
+    G --> H["Report output<br/>RSVP count, attended count, attendance rate per event"]
+
